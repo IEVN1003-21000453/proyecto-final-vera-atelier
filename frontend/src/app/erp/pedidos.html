@@ -1,0 +1,92 @@
+<app-encabezado titulo="Control de pedidos" descripcion="Todos los pedidos del sitio web: revisa su avance, ajusta la entrega o cancélalos." />
+
+<div class="mb-4 flex flex-wrap gap-2">
+  @for (e of estados; track e) {
+    <button type="button" (click)="porEstado(e)" class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm"
+            [class]="filtro.estado === e ? 'border-malva bg-malva text-white' : 'border-default-strong bg-white hover:bg-rosa-50'">
+      {{ e || 'Todos' }} <span class="text-xs opacity-75">{{ e ? (conteo()[e] || 0) : total() }}</span>
+    </button>
+  }
+</div>
+
+<div class="panel overflow-hidden">
+  <form class="flex flex-wrap items-end gap-3 border-b border-default p-4" (ngSubmit)="cargar()">
+    <div class="w-full sm:w-64"><label class="etiqueta text-xs" for="q">Buscar</label><input id="q" name="q" class="campo py-2" placeholder="Folio o cliente" [(ngModel)]="filtro.q" /></div>
+    <div><label class="etiqueta text-xs" for="desde">Desde</label><input id="desde" name="desde" type="date" class="campo py-2" [(ngModel)]="filtro.desde" /></div>
+    <div><label class="etiqueta text-xs" for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" class="campo py-2" [(ngModel)]="filtro.hasta" /></div>
+    <button type="submit" class="btn-secundario"><app-icono nombre="filtro" [tam]="16" /> Filtrar</button>
+  </form>
+  <div class="overflow-x-auto">
+    <table class="tabla">
+      <thead><tr><th>Folio</th><th>Cliente</th><th>Productos</th><th>Entrega</th><th class="text-right">Total</th><th>Estatus</th><th class="text-right">Acciones</th></tr></thead>
+      <tbody>
+        @for (p of pedidos(); track p.id_pedido) {
+          <tr>
+            <td class="whitespace-nowrap font-medium text-tinta">{{ p.numero_pedido }}<p class="text-xs font-normal text-body-subtle">{{ p.fecha_pedido | fecha }}</p></td>
+            <td>{{ p.cliente }}<p class="text-xs text-body-subtle">{{ p.telefono }}</p></td>
+            <td class="max-w-64"><p class="truncate">{{ p.productos }}</p><p class="text-xs text-body-subtle">{{ p.piezas }} pz</p></td>
+            <td class="whitespace-nowrap">{{ p.fecha_entrega | fecha }}<p class="text-xs text-body-subtle">{{ p.metodo_entrega }}</p></td>
+            <td class="whitespace-nowrap text-right font-medium text-tinta">{{ p.total | pesos }}</td>
+            <td><app-estado [valor]="p.estado_pedido" />@if (p.folio_factura) { <p class="mt-1 text-xs text-body-subtle">{{ p.folio_factura }}</p> }</td>
+            <td class="whitespace-nowrap text-right">
+              <button type="button" class="btn-secundario btn-sm" (click)="abrir(p.id_pedido)"><app-icono nombre="ojo" [tam]="14" /> Ver</button>
+              @if (p.estado_pedido === 'Terminado' && puedeEntregar) {
+                <button type="button" class="btn-primario btn-sm ml-1" (click)="abrir(p.id_pedido, 'entregar')">Entregar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="py-10 text-center text-body-subtle">{{ cargando() ? 'Cargando pedidos…' : 'No hay pedidos con estos filtros.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-modal [(abierto)]="verDetalle" [titulo]="modo() === 'entregar' ? 'Entregar pedido y registrar venta' : modo() === 'cancelar' ? 'Cancelar pedido' : modo() === 'editar' ? 'Ajustar pedido' : 'Detalle del pedido'" ancho="sm:max-w-2xl">
+  @if (detalle(); as p) {
+    @switch (modo()) {
+      @case ('editar') {
+        <form (ngSubmit)="guardarEdicion()" class="space-y-4">
+          <div><label class="etiqueta" for="e-fecha">Fecha de entrega</label><input id="e-fecha" name="fecha" type="date" class="campo" [(ngModel)]="edicion.fecha_entrega" /></div>
+          @if (p.metodo_entrega === 'Envío local') { <div><label class="etiqueta" for="e-dir">Dirección</label><input id="e-dir" name="dir" class="campo" [(ngModel)]="edicion.direccion_entrega" /></div> }
+          <div><label class="etiqueta" for="e-obs">Observaciones</label><textarea id="e-obs" name="obs" rows="3" class="campo" [(ngModel)]="edicion.observaciones"></textarea></div>
+          <div class="flex justify-end gap-2"><button type="button" class="btn-secundario" (click)="modo.set('ver')">Volver</button><button type="submit" class="btn-primario" [disabled]="ocupado()">Guardar cambios</button></div>
+        </form>
+      }
+      @case ('cancelar') {
+        <p class="text-sm">Se cancelará el pedido <b>{{ p.numero_pedido }}</b> de {{ p.nombre }}. Las órdenes de producción que sigan en Corte devuelven su materia prima al almacén; los arreglos ya terminados se quedan en producto terminado.</p>
+        <label class="etiqueta mt-4" for="motivo">Motivo</label>
+        <textarea id="motivo" rows="2" class="campo" [(ngModel)]="motivo" placeholder="La clienta lo pidió por teléfono"></textarea>
+        <div class="mt-5 flex justify-end gap-2"><button type="button" class="btn-secundario" (click)="modo.set('ver')">Volver</button>
+          <button type="button" class="btn-primario bg-red-700 hover:bg-red-800" (click)="cancelar()" [disabled]="ocupado()">Cancelar pedido</button></div>
+      }
+      @case ('entregar') {
+        <p class="text-sm">Al entregar <b>{{ p.numero_pedido }}</b> se descuentan {{ p.detalles.length }} renglón(es) del inventario de producto terminado y se registra la venta por <b>{{ p.total | pesos }}</b>.</p>
+        <p class="etiqueta mt-5">Forma de pago</p>
+        <div class="grid grid-cols-3 gap-2">
+          @for (m of ['Efectivo', 'Tarjeta', 'Transferencia']; track m) {
+            <label class="cursor-pointer rounded-base border p-3 text-center text-sm" [class]="metodoPago === m ? 'border-malva bg-rosa-50 font-medium text-malva-700' : 'border-default-medium hover:bg-rosa-50'">
+              <input type="radio" name="pago" class="sr-only" [value]="m" [(ngModel)]="metodoPago" />{{ m }}</label>
+          }
+        </div>
+        <div class="mt-5 flex justify-end gap-2"><button type="button" class="btn-secundario" (click)="modo.set('ver')">Volver</button>
+          <button type="button" class="btn-primario" (click)="entregar()" [disabled]="ocupado()">Confirmar entrega</button></div>
+      }
+      @default {
+        <app-detalle-pedido [pedido]="p" />
+        @if (p.estado_pedido !== 'Entregado' && p.estado_pedido !== 'Cancelado') {
+          <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-default pt-4">
+            @if (auth.tiene('pedidos')) {
+              <button type="button" class="btn-peligro" (click)="modo.set('cancelar')">Cancelar pedido</button>
+              <button type="button" class="btn-secundario" (click)="modo.set('editar')"><app-icono nombre="lapiz" [tam]="16" /> Ajustar entrega</button>
+            }
+            @if (p.estado_pedido === 'Terminado' && puedeEntregar) { <button type="button" class="btn-primario" (click)="modo.set('entregar')">Entregar y cobrar</button> }
+          </div>
+        } @else if (p.venta && !p.factura && auth.tiene('facturacion')) {
+          <div class="mt-5 flex justify-end border-t border-default pt-4"><a routerLink="/erp/facturacion" [queryParams]="{ venta: p.venta.id_venta }" class="btn-secundario">Emitir factura</a></div>
+        }
+      }
+    }
+  }
+</app-modal>

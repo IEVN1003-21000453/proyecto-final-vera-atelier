@@ -1,0 +1,87 @@
+<div class="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+  <nav class="text-sm text-body-subtle" aria-label="Ruta">
+    <a routerLink="/" class="hover:text-malva">Inicio</a> <span class="mx-1.5">/</span>
+    <a routerLink="/" fragment="catalogo" class="hover:text-malva">Catálogo</a>
+    @if (producto(); as p) { <span class="mx-1.5">/</span><span class="text-tinta">{{ p.nombre_producto }}</span> }
+  </nav>
+
+  @if (error()) {
+    <div class="mt-10 rounded-lg bg-rosa-50 p-8 text-center">
+      <p class="font-display text-2xl">{{ error() }}</p>
+      <a routerLink="/" fragment="catalogo" class="btn-primario mt-5">Volver al catálogo</a>
+    </div>
+  } @else if (!producto()) {
+    <div class="mt-8 grid animate-pulse gap-10 md:grid-cols-2"><div class="arco aspect-[4/5] bg-rosa-50"></div><div class="space-y-4 pt-8"><div class="h-10 w-3/4 rounded bg-rosa-50"></div><div class="h-5 w-1/4 rounded bg-rosa-50"></div><div class="h-24 rounded bg-rosa-50"></div></div></div>
+  } @else {
+    @let p = producto();
+    <div class="mt-8 grid gap-10 md:grid-cols-2 lg:gap-16">
+      <div class="relative mx-auto w-full max-w-md">
+        <div class="absolute -right-6 -top-6 -z-10 h-56 w-56 rounded-full bg-lavanda"></div>
+        <figure class="arco border-[10px] border-white bg-white shadow-[0_30px_60px_-30px_rgba(101,73,91,.45)]">
+          <img [src]="p.imagen | imagen" [alt]="p.nombre_producto + ' ' + p.color" class="aspect-[4/5] w-full object-cover" />
+        </figure>
+      </div>
+
+      <div class="md:pt-6">
+        <p class="text-sm text-salvia-700">{{ p.categoria }}</p>
+        <h1 class="mt-1 font-display text-4xl leading-tight sm:text-5xl">{{ p.nombre_producto }}</h1>
+        <p class="mt-4 font-display text-3xl text-malva">{{ p.precio | pesos }}</p>
+        <p class="mt-5 max-w-prose leading-relaxed">{{ p.descripcion }}</p>
+
+        @if (p.variantes.length > 1) {
+          <div class="mt-7">
+            <p class="etiqueta">Color: <span class="font-normal text-body">{{ p.color }}</span></p>
+            <div class="flex flex-wrap gap-2">
+              @for (v of p.variantes; track v.id_producto) {
+                <a [routerLink]="['/producto', v.id_producto]" class="rounded-full border px-4 py-1.5 text-sm"
+                   [class]="v.id_producto === p.id_producto ? 'border-malva bg-rosa text-malva-700' : 'border-default-strong bg-white hover:bg-rosa-50'">{{ v.color }}</a>
+              }
+            </div>
+          </div>
+        }
+
+        @if (contenido().length) {
+          <div class="mt-7">
+            <p class="etiqueta">Qué incluye</p>
+            <ul class="space-y-1.5 text-sm">
+              @for (c of contenido(); track c) { <li class="flex items-center gap-2 first-letter:uppercase"><app-icono nombre="hoja" [tam]="16" class="text-salvia-700" />{{ c }}</li> }
+            </ul>
+          </div>
+        }
+
+        <div class="mt-7">
+          <label class="etiqueta" for="dedicatoria">Dedicatoria para la tarjeta <span class="font-normal text-body-subtle">(opcional)</span></label>
+          <textarea id="dedicatoria" rows="2" maxlength="200" class="campo" placeholder="Feliz aniversario, te quiero" [(ngModel)]="dedicatoria"></textarea>
+          <p class="mt-1 text-right text-xs text-body-subtle">{{ dedicatoria.length }}/200</p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <div class="flex items-center rounded-base border border-default-medium bg-white">
+            <button type="button" class="px-3 py-2.5 text-tinta hover:bg-rosa-50 disabled:opacity-40" (click)="cambiarCantidad(-1)" [disabled]="cantidad() <= 1" aria-label="Menos"><app-icono nombre="menos" [tam]="16" /></button>
+            <span class="w-10 text-center text-sm font-medium" aria-live="polite">{{ cantidad() }}</span>
+            <button type="button" class="px-3 py-2.5 text-tinta hover:bg-rosa-50 disabled:opacity-40" (click)="cambiarCantidad(1)" [disabled]="cantidad() >= 20" aria-label="Más"><app-icono nombre="mas" [tam]="16" /></button>
+          </div>
+          <button type="button" class="btn-primario flex-1 py-3 text-base sm:flex-none sm:px-8" (click)="agregar()" [disabled]="carrito.ocupado()">
+            <app-icono nombre="bolsa" [tam]="18" /> Agregar al carrito ({{ p.precio * cantidad() | pesos }})
+          </button>
+        </div>
+
+        <div class="mt-7 space-y-2 border-t border-default pt-5 text-sm">
+          <p class="flex items-center gap-2"><app-icono nombre="reloj" [tam]="18" class="text-malva" /> Se elabora en unas {{ p.tiempo_elaboracion_horas }} horas.
+            @if (p.disponible_inmediato > 0) { <span class="badge bg-salvia-50 text-salvia-700">{{ p.disponible_inmediato }} listo{{ p.disponible_inmediato > 1 ? 's' : '' }} en taller</span> }
+          </p>
+          <p class="flex items-center gap-2"><app-icono nombre="camion" [tam]="18" class="text-malva" /> Recógelo sin costo o pide envío en León por $60.</p>
+        </div>
+      </div>
+    </div>
+
+    @if (relacionados().length) {
+      <section class="mt-24">
+        <h2 class="font-display text-3xl">También te puede gustar</h2>
+        <div class="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4">
+          @for (r of relacionados(); track r.id_producto) { <app-tarjeta-producto [producto]="r" /> }
+        </div>
+      </section>
+    }
+  }
+</div>

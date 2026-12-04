@@ -1,0 +1,148 @@
+<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-4xl">Hola, {{ auth.usuario()?.nombre }}</h1>
+      @if (cliente(); as c) {
+        <p class="mt-1 text-body-subtle">Clienta desde {{ c.fecha_registro | fecha }}.
+          @if (c.resumen.activos > 0) { Tienes {{ c.resumen.activos }} pedido{{ c.resumen.activos > 1 ? 's' : '' }} en camino. }</p>
+      }
+    </div>
+    <a routerLink="/" fragment="catalogo" class="btn-secundario">Seguir comprando</a>
+  </div>
+
+  <!-- Tabs de Flowbite -->
+  <div class="mt-8 border-b border-default">
+    <ul class="-mb-px flex gap-2 overflow-x-auto text-sm" role="tablist">
+      @for (t of pestanas; track t.clave) {
+        <li>
+          <button type="button" role="tab" [attr.aria-selected]="activa() === t.clave" (click)="ir(t.clave)"
+                  class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3"
+                  [class]="activa() === t.clave ? 'border-malva font-medium text-malva' : 'border-transparent text-body hover:border-default-strong hover:text-tinta'">
+            <app-icono [nombre]="t.icono" [tam]="18" /> {{ t.texto }}
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+
+  @switch (activa()) {
+    @case ('pedidos') {
+      <section class="mt-8">
+        @if (pedidos() === null) {
+          <p class="text-body-subtle">Cargando tus pedidos…</p>
+        } @else if (!pedidos()!.length) {
+          <div class="rounded-lg bg-rosa-50 p-10 text-center">
+            <p class="font-display text-2xl">Aún no tienes pedidos</p>
+            <p class="mt-2">Cuando confirmes tu primer arreglo, aquí verás en qué etapa va.</p>
+            <a routerLink="/" fragment="catalogo" class="btn-primario mt-5">Elegir un arreglo</a>
+          </div>
+        } @else {
+          <ul class="space-y-4">
+            @for (p of pedidos(); track p.id_pedido) {
+              <li class="flex flex-col gap-4 rounded-lg border border-default bg-white p-4 sm:flex-row sm:items-center">
+                <img [src]="p.imagen | imagen" alt="" class="h-20 w-20 rounded-base object-cover" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2"><span class="font-medium text-tinta">{{ p.numero_pedido }}</span><app-estado [valor]="p.estado_pedido" /></div>
+                  <p class="mt-1 truncate text-sm">{{ p.productos }}</p>
+                  <p class="mt-0.5 text-xs text-body-subtle">Pedido el {{ p.fecha_pedido | fecha }}. Entrega {{ p.fecha_entrega | fecha }}, {{ p.metodo_entrega | lowercase }}.</p>
+                </div>
+                <div class="flex items-center gap-2 sm:flex-col sm:items-end">
+                  <span class="font-display text-xl text-malva">{{ p.total | pesos }}</span>
+                  <div class="flex gap-2">
+                    @if (p.estado_pedido === 'Entregado' || p.estado_pedido === 'Cancelado') {
+                      <button type="button" class="btn-secundario btn-sm" (click)="repetir(p)" [disabled]="guardando()"><app-icono nombre="repetir" [tam]="14" /> Pedir de nuevo</button>
+                    }
+                    <a [routerLink]="['/mi-cuenta/pedidos', p.id_pedido]" class="btn-suave btn-sm">Ver seguimiento</a>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @case ('soporte') {
+      <section class="mt-8 grid gap-8 md:grid-cols-[1fr_1.2fr]">
+        <form class="h-fit rounded-lg border border-default bg-white p-6" (ngSubmit)="enviarTicket()" #ft="ngForm">
+          <h2 class="font-display text-2xl">¿En qué te ayudamos?</h2>
+          <p class="mt-1 text-sm">Te respondemos aquí mismo en menos de 24 horas.</p>
+          <div class="mt-5"><label class="etiqueta" for="t-asunto">Asunto</label>
+            <select id="t-asunto" name="asunto" class="campo" [(ngModel)]="ticket.asunto">
+              <option>Pedido</option><option>Personalización</option><option>Entrega</option><option>Facturación</option><option>Otro</option>
+            </select></div>
+          <div class="mt-4"><label class="etiqueta" for="t-pedido">Pedido relacionado <span class="font-normal text-body-subtle">(opcional)</span></label>
+            <select id="t-pedido" name="pedido" class="campo" [(ngModel)]="ticket.id_pedido">
+              <option value="">Ninguno</option>
+              @for (p of pedidos() || []; track p.id_pedido) { <option [value]="p.id_pedido">{{ p.numero_pedido }} ({{ p.estado_pedido }})</option> }
+            </select></div>
+          <div class="mt-4"><label class="etiqueta" for="t-msg">Mensaje</label>
+            <textarea id="t-msg" name="mensaje" rows="4" class="campo" required [(ngModel)]="ticket.mensaje"
+                      [placeholder]="ticket.asunto === 'Facturación' ? 'Escribe tu RFC, razón social, código postal y uso de CFDI' : 'Cuéntanos qué necesitas'"></textarea></div>
+          <button type="submit" class="btn-primario mt-5 w-full" [disabled]="ft.invalid || guardando()">Enviar mensaje</button>
+        </form>
+
+        <div>
+          <h2 class="font-display text-2xl">Tus mensajes</h2>
+          @if (!tickets()?.length) {
+            <p class="mt-4 rounded-lg bg-rosa-50 p-6 text-sm">No has enviado mensajes todavía.</p>
+          } @else {
+            <ol class="mt-4 space-y-4">
+              @for (t of tickets(); track t.id_ticket) {
+                <li class="rounded-lg border border-default bg-white p-5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm font-medium text-tinta">{{ t.asunto }} @if (t.numero_pedido) { <span class="font-normal text-body-subtle">sobre {{ t.numero_pedido }}</span> }</p>
+                    <app-estado [valor]="t.estado" />
+                  </div>
+                  <p class="mt-2 text-sm">{{ t.mensaje }}</p>
+                  <p class="mt-1 text-xs text-body-subtle">{{ t.folio }}, {{ t.fecha_creacion | fecha: true }}</p>
+                  @if (t.respuesta) {
+                    <div class="mt-3 rounded-base bg-salvia-50 p-3 text-sm text-tinta"><p class="mb-1 text-xs font-medium text-salvia-700">Respuesta de Vera Atelier</p>{{ t.respuesta }}</div>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        </div>
+      </section>
+    }
+
+    @default {
+      <section class="mt-8 grid gap-8 md:grid-cols-[1.4fr_1fr]">
+        <form class="rounded-lg border border-default bg-white p-6" (ngSubmit)="guardarPerfil()" #fp="ngForm">
+          <h2 class="font-display text-2xl">Tus datos</h2>
+          <p class="mt-1 text-sm">Los usamos para preparar y entregar tus pedidos.</p>
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div><label class="etiqueta" for="p-nombre">Nombre</label><input id="p-nombre" name="nombre" class="campo" required [(ngModel)]="perfil.nombre" /></div>
+            <div><label class="etiqueta" for="p-ap">Apellidos</label><input id="p-ap" name="apellidos" class="campo" required [(ngModel)]="perfil.apellidos" /></div>
+            <div><label class="etiqueta" for="p-correo">Correo</label><input id="p-correo" class="campo bg-neutral-secondary-medium" [value]="perfil.correo_electronico || ''" disabled /></div>
+            <div><label class="etiqueta" for="p-tel">Teléfono</label><input id="p-tel" name="telefono" type="tel" class="campo" [(ngModel)]="perfil.telefono" /></div>
+            <div class="sm:col-span-2"><label class="etiqueta" for="p-dir">Dirección para envíos</label><input id="p-dir" name="direccion" class="campo" [(ngModel)]="perfil.direccion" placeholder="Calle, número y colonia" /></div>
+            <div><label class="etiqueta" for="p-cd">Ciudad</label><input id="p-cd" name="ciudad" class="campo" [(ngModel)]="perfil.ciudad" /></div>
+            <div><label class="etiqueta" for="p-cp">Código postal</label><input id="p-cp" name="cp" class="campo" maxlength="10" [(ngModel)]="perfil.codigo_postal" /></div>
+          </div>
+          <button type="submit" class="btn-primario mt-6" [disabled]="fp.invalid || guardando()">Guardar cambios</button>
+        </form>
+
+        <div class="space-y-6">
+          @if (cliente(); as c) {
+            <dl class="grid grid-cols-2 gap-4 rounded-lg bg-rosa-50 p-6">
+              <div><dt class="text-sm">Pedidos</dt><dd class="font-display text-3xl text-tinta">{{ c.resumen.pedidos }}</dd></div>
+              <div><dt class="text-sm">Has regalado</dt><dd class="font-display text-3xl text-tinta">{{ c.resumen.gastado | pesos }}</dd></div>
+            </dl>
+          }
+          <form class="rounded-lg border border-default bg-white p-6" (ngSubmit)="cambiarClave()" #fc="ngForm">
+            <h2 class="font-display text-xl">Cambiar contraseña</h2>
+            <div class="mt-4 space-y-3">
+              <input name="actual" type="password" class="campo" placeholder="Contraseña actual" required autocomplete="current-password" [(ngModel)]="clave.actual" aria-label="Contraseña actual" />
+              <input name="nueva" type="password" class="campo" placeholder="Nueva contraseña" required minlength="8" autocomplete="new-password" [(ngModel)]="clave.nueva" aria-label="Nueva contraseña" />
+              <input name="confirmar" type="password" class="campo" placeholder="Repite la nueva contraseña" required autocomplete="new-password" [(ngModel)]="clave.confirmar" aria-label="Repite la nueva contraseña" />
+            </div>
+            <button type="submit" class="btn-secundario mt-4 w-full" [disabled]="fc.invalid || guardando()">Actualizar contraseña</button>
+          </form>
+          <button type="button" class="btn-peligro w-full" (click)="auth.cerrarSesion()"><app-icono nombre="salir" [tam]="18" /> Cerrar sesión</button>
+        </div>
+      </section>
+    }
+  }
+</div>

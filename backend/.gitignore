@@ -1,0 +1,6 @@
+certificados/
+uploads/*
+!uploads/.gitkeep
+.env
+env/
+__pycache__/

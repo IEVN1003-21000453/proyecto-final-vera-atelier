@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/favicon.png", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+      }
+    },
+    {
+      "name": "imagenes",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/img/**", "/productos/**", "/**/*.(svg|jpg|jpeg|png|webp|gif|woff|woff2)"],
+        "urls": ["/uploads/**"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "catalogo",
+      "urls": ["/api/catalogo", "/api/catalogo/**"],
+      "cacheConfig": { "strategy": "freshness", "maxSize": 50, "maxAge": "3d", "timeout": "5s" }
+    }
+  ],
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**", "!/uploads/**"]
+}

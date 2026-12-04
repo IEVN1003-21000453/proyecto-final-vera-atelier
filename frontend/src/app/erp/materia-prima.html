@@ -1,0 +1,76 @@
+<app-encabezado titulo="Inventario de materia prima" descripcion="Un solo inventario para todo el taller. Las existencias cambian con compras, traspasos a producción y ajustes del almacén.">
+  @if (auth.tiene('movimientos')) { <a routerLink="/erp/movimientos" class="btn-secundario"><app-icono nombre="movimientos" [tam]="18" /> Entradas y salidas</a> }
+  @if (puedeEditar()) { <button type="button" class="btn-primario" (click)="nuevo()"><app-icono nombre="mas" [tam]="18" /> Nuevo material</button> }
+</app-encabezado>
+
+@if (resumen(); as r) {
+  <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <app-kpi etiqueta="Materiales activos" [valor]="r.materiales" />
+    <app-kpi etiqueta="En o bajo el mínimo" [valor]="r.alertas || 0" [nota]="r.alertas ? 'Conviene hacer una compra' : 'Todo surtido'" [tono]="r.alertas ? 'alerta' : 'bien'" />
+    <app-kpi etiqueta="Valor del inventario" [valor]="fmt(r.valor_total)" nota="Existencias por precio unitario" />
+  </div>
+}
+
+<div class="panel overflow-hidden">
+  <form class="flex flex-wrap items-end gap-3 border-b border-default p-4" (ngSubmit)="cargar()">
+    <div class="w-full sm:w-56"><label class="etiqueta text-xs" for="mq">Buscar</label><input id="mq" name="q" class="campo py-2" placeholder="Nombre del material" [(ngModel)]="filtro.q" /></div>
+    <div><label class="etiqueta text-xs" for="mc">Categoría</label><select id="mc" name="cat" class="campo py-2" [(ngModel)]="filtro.categoria" (ngModelChange)="cargar()"><option value="">Todas</option>@for (c of categorias(); track c) { <option>{{ c }}</option> }</select></div>
+    <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="al" class="h-4 w-4 rounded-xs text-malva focus:ring-malva" [ngModel]="filtro.alerta === '1'" (ngModelChange)="filtro.alerta = $event ? '1' : ''; cargar()" /> Solo en alerta</label>
+    <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="inac" class="h-4 w-4 rounded-xs text-malva focus:ring-malva" [ngModel]="filtro.estado !== '1'" (ngModelChange)="filtro.estado = $event ? 'todos' : '1'; cargar()" /> Mostrar dados de baja</label>
+    <button type="submit" class="btn-secundario ml-auto"><app-icono nombre="buscar" [tam]="16" /> Buscar</button>
+  </form>
+  <div class="overflow-x-auto">
+    <table class="tabla">
+      <thead><tr><th>Material</th><th>Categoría</th><th class="w-64">Existencias</th><th class="text-right">Mínimo</th><th class="text-right">Precio unit.</th><th class="text-right">Valor</th><th>Proveedor</th>@if (puedeEditar()) { <th></th> }</tr></thead>
+      <tbody>
+        @for (m of materias(); track m.id_material) {
+          <tr [class.opacity-55]="!m.estado">
+            <td class="font-medium text-tinta">{{ m.nombre_material }}</td>
+            <td>{{ m.categoria }}</td>
+            <td>
+              <div class="flex items-center gap-3">
+                <span class="w-20 shrink-0 font-medium" [class]="m.en_alerta ? 'text-red-700' : 'text-tinta'">{{ +m.existencias }} {{ m.unidad }}</span>
+                <div class="relative h-2 flex-1 rounded-full bg-neutral-tertiary" [attr.aria-label]="'Existencias contra mínimo'">
+                  <div class="h-2 rounded-full" [class]="m.en_alerta ? 'bg-red-400' : 'bg-salvia'" [style.width.%]="porcentaje(m)"></div>
+                  <div class="absolute -top-1 h-4 w-0.5 bg-ciruela/60" [style.left.%]="marcaMinimo(m)" title="Mínimo"></div>
+                </div>
+              </div>
+            </td>
+            <td class="text-right">{{ +m.stock_minimo }}</td>
+            <td class="text-right">{{ m.precio_unitario | pesos }}</td>
+            <td class="text-right">{{ m.valor | pesos }}</td>
+            <td>{{ m.proveedor || '—' }}</td>
+            @if (puedeEditar()) {
+              <td class="whitespace-nowrap text-right">
+                <button type="button" class="btn-secundario btn-sm" (click)="editar(m)"><app-icono nombre="lapiz" [tam]="14" /> Editar</button>
+                <button type="button" class="ml-1 text-xs font-medium hover:underline" [class]="m.estado ? 'text-red-700' : 'text-salvia-700'" (click)="alternar(m)">{{ m.estado ? 'Baja' : 'Reactivar' }}</button>
+              </td>
+            }
+          </tr>
+        } @empty { <tr><td colspan="8" class="py-10 text-center text-body-subtle">No hay materiales con estos filtros.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-modal [(abierto)]="modal" [titulo]="form.id_material ? 'Editar material' : 'Nuevo material'">
+  <form (ngSubmit)="guardar()" #f="ngForm" class="space-y-4">
+    <div><label class="etiqueta" for="mn">Nombre</label><input id="mn" name="nombre" class="campo" required [(ngModel)]="form.nombre_material" placeholder="Rosa eterna lila" /></div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="etiqueta" for="mcat">Categoría</label><input id="mcat" name="cat" class="campo" required list="cats" [(ngModel)]="form.categoria" />
+        <datalist id="cats">@for (c of categorias(); track c) { <option [value]="c"></option> }</datalist></div>
+      <div><label class="etiqueta" for="mu">Unidad</label><select id="mu" name="u" class="campo" [(ngModel)]="form.unidad">@for (u of ['pza', 'm', 'hoja', 'paquete', 'rollo', 'g']; track u) { <option>{{ u }}</option> }</select></div>
+      <div><label class="etiqueta" for="mp">Precio unitario</label><input id="mp" name="p" type="number" min="0" step="0.01" class="campo" required [(ngModel)]="form.precio_unitario" /></div>
+      <div><label class="etiqueta" for="mm">Stock mínimo</label><input id="mm" name="m" type="number" min="0" step="0.01" class="campo" required [(ngModel)]="form.stock_minimo" /></div>
+    </div>
+    @if (!form.id_material) {
+      <div><label class="etiqueta" for="me">Existencias iniciales</label><input id="me" name="e" type="number" min="0" step="0.01" class="campo" [(ngModel)]="form.existencias" />
+        <p class="mt-1 text-xs text-body-subtle">Se registra como entrada «Inventario inicial» en el Kardex.</p></div>
+    } @else {
+      <p class="rounded-base bg-neutral-secondary-medium p-3 text-xs">Para cambiar existencias usa Entradas y salidas: así queda registro de cada movimiento.</p>
+    }
+    <div><label class="etiqueta" for="mprov">Proveedor</label><select id="mprov" name="prov" class="campo" [(ngModel)]="form.id_proveedor"><option value="">Sin proveedor</option>@for (p of proveedores(); track p.id_proveedor) { <option [value]="p.id_proveedor">{{ p.nombre_empresa }}</option> }</select></div>
+    <div class="flex justify-end gap-2 pt-2"><button type="button" class="btn-secundario" (click)="modal.set(false)">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="f.invalid || ocupado()">{{ form.id_material ? 'Guardar cambios' : 'Dar de alta' }}</button></div>
+  </form>
+</app-modal>

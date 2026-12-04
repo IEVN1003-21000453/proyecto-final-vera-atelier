@@ -1,0 +1,80 @@
+<app-encabezado titulo="Dashboard" [descripcion]="'Así va el taller hoy, ' + hoy + '.'">
+  <button type="button" class="btn-secundario btn-sm" (click)="cargar()"><app-icono nombre="repetir" [tam]="16" /> Actualizar</button>
+</app-encabezado>
+
+@if (error()) { <div class="rounded-lg bg-red-50 p-4 text-sm text-red-800">{{ error() }}</div> }
+
+@if (d(); as d) {
+  <div class="grid grid-cols-2 gap-4 xl:grid-cols-5">
+    <app-kpi etiqueta="Ventas de hoy" [valor]="fmt(d.ventas_hoy.total)" [nota]="d.ventas_hoy.n + ' pedido(s) entregado(s)'" />
+    <app-kpi etiqueta="Ventas del mes" [valor]="fmt(d.ventas_mes.total)" [nota]="variacion()" [tono]="variacion().startsWith('+') ? 'bien' : 'normal'" />
+    <app-kpi etiqueta="Ticket promedio" [valor]="fmt(d.ticket_promedio)" nota="Pedidos entregados este mes" />
+    <app-kpi etiqueta="Pedidos activos" [valor]="d.pedidos_activos" [nota]="(d.pedidos['Terminado'] || 0) + ' listos para entregar'" />
+    <app-kpi etiqueta="Mensajes sin resolver" [valor]="d.tickets_abiertos" [nota]="d.tickets_abiertos ? 'Revisa Soporte' : 'Todo al día'" [tono]="d.tickets_abiertos ? 'alerta' : 'bien'" />
+  </div>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-[2fr_1fr]">
+    <section class="panel p-5">
+      <div class="flex items-center justify-between"><h2 class="text-xl">Ventas de los últimos 30 días</h2><span class="text-sm text-body-subtle">Compras del mes: {{ d.compras_mes | pesos }}</span></div>
+      <app-grafica [opciones]="graficaVentas()" />
+    </section>
+    <section class="panel p-5">
+      <h2 class="text-xl">Producción en proceso</h2>
+      <p class="text-sm text-body-subtle">Órdenes en cada etapa del taller</p>
+      <app-grafica [opciones]="graficaEtapas()" />
+    </section>
+  </div>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-3">
+    <section class="panel p-5">
+      <h2 class="text-xl">Lo más vendido</h2>
+      <app-grafica [opciones]="graficaTop()" />
+    </section>
+
+    <section class="panel p-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl">Materia prima por surtir</h2>
+        <a routerLink="/erp/materia-prima" [queryParams]="{ alerta: 1 }" class="text-sm font-medium text-malva hover:underline">Ver todo</a>
+      </div>
+      @if (!d.alertas_mp.length) {
+        <p class="mt-6 rounded-base bg-salvia-50 p-4 text-sm text-salvia-700">Todos los materiales están arriba de su mínimo.</p>
+      } @else {
+        <ul class="mt-4 divide-y divide-default-subtle">
+          @for (a of d.alertas_mp; track a.id_material) {
+            <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <div><p class="font-medium text-tinta">{{ a.nombre_material }}</p><p class="text-xs text-body-subtle">{{ a.proveedor || 'Sin proveedor' }}</p></div>
+              <span class="badge bg-red-50 text-red-700">{{ +a.existencias }} / mín. {{ +a.stock_minimo }} {{ a.unidad }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel p-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl">Próximas entregas</h2>
+        <a routerLink="/erp/pedidos" class="text-sm font-medium text-malva hover:underline">Pedidos</a>
+      </div>
+      <ul class="mt-4 divide-y divide-default-subtle">
+        @for (p of d.proximas_entregas; track p.id_pedido) {
+          <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+            <div class="min-w-0"><p class="font-medium text-tinta">{{ p.numero_pedido }} <span class="font-normal text-body-subtle">{{ p.cliente }}</span></p>
+              <p class="text-xs text-body-subtle">{{ p.fecha_entrega | fecha }}, {{ p.metodo_entrega }}</p></div>
+            <app-estado [valor]="p.estado_pedido" />
+          </li>
+        } @empty { <li class="py-4 text-sm text-body-subtle">No hay entregas pendientes.</li> }
+      </ul>
+    </section>
+  </div>
+
+  @if (d.pt_bajo_minimo.length) {
+    <div class="mt-4 flex items-start gap-3 rounded-lg border border-default bg-white p-4 text-sm">
+      <app-icono nombre="alerta" class="text-malva" />
+      <p>Producto terminado bajo mínimo:
+        @for (p of d.pt_bajo_minimo; track $index) { <span class="font-medium text-tinta">{{ p.nombre_producto }} ({{ p.color }}): {{ p.existencias }} pz</span>@if (!$last) {, } }
+      </p>
+    </div>
+  }
+} @else if (!error()) {
+  <div class="grid animate-pulse grid-cols-2 gap-4 xl:grid-cols-5">@for (i of [1,2,3,4,5]; track i) { <div class="h-28 rounded-lg bg-white"></div> }</div>
+}

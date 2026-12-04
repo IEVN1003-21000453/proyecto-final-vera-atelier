@@ -1,0 +1,74 @@
+<app-encabezado titulo="Registro de artículos" descripcion="Los productos del catálogo: precio, foto, descripción y la receta de materia prima que lleva cada pieza.">
+  <button type="button" class="btn-primario" (click)="nuevo()"><app-icono nombre="mas" [tam]="18" /> Nuevo producto</button>
+</app-encabezado>
+
+<div class="mb-4 relative w-full sm:w-80">
+  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-body-subtle"><app-icono nombre="buscar" [tam]="16" /></span>
+  <input type="search" class="campo pl-9" placeholder="Buscar por SKU, nombre o color" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" aria-label="Buscar producto" />
+</div>
+
+<div class="panel overflow-x-auto">
+  <table class="tabla">
+    <thead><tr><th>Producto</th><th>SKU</th><th>Categoría</th><th class="text-right">Precio</th><th class="text-center">Receta</th><th class="text-right">En PT</th><th class="text-right">Vendidos</th><th>Catálogo</th><th></th></tr></thead>
+    <tbody>
+      @for (p of filtrados(); track p.id_producto) {
+        <tr [class.opacity-55]="!p.estado">
+          <td><div class="flex items-center gap-3"><img [src]="p.imagen | imagen" alt="" class="h-12 w-12 rounded-base object-cover" />
+            <div><p class="font-medium text-tinta">{{ p.nombre_producto }}</p><p class="text-xs text-body-subtle">{{ p.color }}@if (p.destacado) { , destacado}</p></div></div></td>
+          <td class="font-mono text-xs">{{ p.SKU }}</td><td>{{ p.categoria }}</td><td class="text-right font-medium text-tinta">{{ p.precio | pesos }}</td>
+          <td class="text-center">@if (p.materiales_receta) { <span class="badge bg-salvia-50 text-salvia-700">{{ p.materiales_receta }} materiales</span> } @else { <span class="badge bg-red-50 text-red-700">Sin receta</span> }</td>
+          <td class="text-right">{{ p.existencias_pt }}</td><td class="text-right">{{ p.vendidos }}</td>
+          <td><app-estado [valor]="p.estado ? 'Activo' : 'Inactivo'" [texto]="p.estado ? 'Visible' : 'Oculto'" /></td>
+          <td class="whitespace-nowrap text-right"><button type="button" class="btn-secundario btn-sm" (click)="editar(p)"><app-icono nombre="lapiz" [tam]="14" /> Editar</button>
+            <button type="button" class="ml-1 text-xs font-medium hover:underline" [class]="p.estado ? 'text-red-700' : 'text-salvia-700'" (click)="alternar(p)">{{ p.estado ? 'Ocultar' : 'Mostrar' }}</button></td>
+        </tr>
+      } @empty { <tr><td colspan="9" class="py-10 text-center text-body-subtle">No hay productos que coincidan.</td></tr> }
+    </tbody>
+  </table>
+</div>
+
+<app-modal [(abierto)]="modal" [titulo]="form.id_producto ? 'Editar ' + form.nombre_producto : 'Nuevo producto'" ancho="sm:max-w-4xl">
+  <form (ngSubmit)="guardar()" #f="ngForm">
+    <div class="grid gap-6 md:grid-cols-[13rem_1fr]">
+      <div>
+        <img [src]="form.imagen | imagen" alt="" class="aspect-[4/5] w-full rounded-lg bg-rosa-50 object-cover" />
+        <label class="btn-secundario btn-sm mt-2 w-full cursor-pointer"><app-icono nombre="imagen" [tam]="16" /> {{ subiendo() ? 'Subiendo…' : 'Subir foto' }}
+          <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" (change)="subir($event)" /></label>
+        <input name="img" class="campo mt-2 py-1.5 text-xs" [(ngModel)]="form.imagen" placeholder="productos/archivo.jpg" aria-label="Ruta de la imagen" />
+        <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" name="dest" class="h-4 w-4 rounded-xs text-malva focus:ring-malva" [(ngModel)]="form.destacado" /> Destacar en el catálogo</label>
+      </div>
+      <div class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
+          <div><label class="etiqueta" for="an">Nombre</label><input id="an" name="an" class="campo" required [(ngModel)]="form.nombre_producto" /></div>
+          <div><label class="etiqueta" for="as">SKU</label><input id="as" name="as" class="campo uppercase" required [(ngModel)]="form.SKU" /></div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-4">
+          <div><label class="etiqueta" for="ac">Categoría</label><input id="ac" name="ac" class="campo" required list="acats" [(ngModel)]="form.categoria" /><datalist id="acats">@for (c of categorias(); track c) { <option [value]="c"></option> }</datalist></div>
+          <div><label class="etiqueta" for="aco">Color</label><input id="aco" name="aco" class="campo" [(ngModel)]="form.color" /></div>
+          <div><label class="etiqueta" for="ap">Precio (con IVA)</label><input id="ap" name="ap" type="number" min="1" step="0.01" class="campo" required [(ngModel)]="form.precio" /></div>
+          <div><label class="etiqueta" for="at">Horas de trabajo</label><input id="at" name="at" type="number" min="1" class="campo" required [(ngModel)]="form.tiempo_elaboracion_horas" /></div>
+        </div>
+        <div><label class="etiqueta" for="ad">Descripción para el sitio</label><textarea id="ad" name="ad" rows="2" class="campo" [(ngModel)]="form.descripcion"></textarea></div>
+        <div><label class="etiqueta" for="acn">Qué incluye <span class="font-normal text-body-subtle">(separa con comas)</span></label><input id="acn" name="acn" class="campo" [(ngModel)]="form.contenido" placeholder="12 rosas eternas, papel coreano, moño" /></div>
+
+        <div class="rounded-lg border border-default p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-medium text-tinta">Receta: materia prima por pieza</p>
+            <p class="text-sm">Costo de materiales <b class="text-tinta">{{ costo() | pesos }}</b>@if (form.precio) { , margen {{ margen() }} % }</p></div>
+          <div class="mt-3 space-y-2">
+            @for (r of form.materiales; track $index; let i = $index) {
+              <div class="grid grid-cols-[1fr_7rem_auto] items-center gap-2">
+                <select [name]="'rm' + i" class="campo py-2" [(ngModel)]="r.id_material" (ngModelChange)="recalcular()" aria-label="Material"><option value="">Material</option>@for (m of materias(); track m.id_material) { <option [value]="m.id_material">{{ m.nombre_material }} ({{ m.precio_unitario | pesos }}/{{ m.unidad }})</option> }</select>
+                <input [name]="'rc' + i" type="number" min="0.01" step="0.01" class="campo py-2" [(ngModel)]="r.cantidad" (ngModelChange)="recalcular()" [attr.aria-label]="'Cantidad'" [placeholder]="unidad(r.id_material)" />
+                <button type="button" class="rounded-base p-2 text-body-subtle hover:bg-red-50 hover:text-red-700" (click)="form.materiales.splice(i, 1); recalcular()" aria-label="Quitar material"><app-icono nombre="basura" [tam]="18" /></button>
+              </div>
+            }
+          </div>
+          <button type="button" class="mt-2 text-sm font-medium text-malva hover:underline" (click)="form.materiales.push({ id_material: '', cantidad: 1 })">+ Agregar material</button>
+          <label class="etiqueta mt-3" for="ai">Instrucciones de armado</label><textarea id="ai" name="ai" rows="3" class="campo" [(ngModel)]="form.instrucciones" placeholder="1. Cortar… 2. Moldear…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end gap-2 border-t border-default pt-4"><button type="button" class="btn-secundario" (click)="modal.set(false)">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="f.invalid || ocupado()">{{ form.id_producto ? 'Guardar cambios' : 'Registrar producto' }}</button></div>
+  </form>
+</app-modal>

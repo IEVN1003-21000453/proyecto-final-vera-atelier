@@ -1,0 +1,212 @@
+<!-- ============ Inicio / bienvenida ============ -->
+<section id="inicio" class="scroll-mt-20 overflow-hidden">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 md:grid-cols-[1.05fr_1fr] md:pt-16 lg:gap-20">
+    <div class="aparecer">
+      <p class="mb-5 inline-flex items-center gap-2 rounded-full bg-salvia-50 px-3 py-1 text-sm text-salvia-700">
+        <app-icono nombre="hoja" [tam]="16" /> Hecho a mano en {{ negocio.ciudad }}
+      </p>
+      <h1 class="font-display text-[2.6rem] leading-[1.08] tracking-[-0.01em] sm:text-6xl">
+        Flores que se regalan una vez y se quedan para siempre
+      </h1>
+      <p class="mt-6 max-w-lg text-lg leading-relaxed text-body">
+        Ramos de rosas eternas, tulipanes de limpiapipas, canastas con peluche y lámparas en forma de flor.
+        Tú eliges el color y la dedicatoria; nosotros lo armamos pétalo por pétalo.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a routerLink="/" fragment="catalogo" class="btn-primario px-6 py-3 text-base">Ver catálogo</a>
+        <a routerLink="/" fragment="como-pedir" class="btn-secundario px-6 py-3 text-base">Cómo hacer un pedido</a>
+      </div>
+      <dl class="mt-10 flex flex-wrap gap-x-10 gap-y-4 text-sm">
+        @if (productos().length) {
+          <div><dt class="text-body-subtle">Arreglos desde</dt><dd class="font-display text-2xl text-tinta">{{ precioMinimo() | pesos }}</dd></div>
+        }
+        <div><dt class="text-body-subtle">Envío en León</dt><dd class="font-display text-2xl text-tinta">{{ negocio.costoEnvio | pesos }}</dd></div>
+        <div><dt class="text-body-subtle">Pide con</dt><dd class="font-display text-2xl text-tinta">24 h</dd></div>
+      </dl>
+    </div>
+
+    <div class="relative mx-auto w-full max-w-[26rem]">
+      <div class="absolute -right-10 -top-6 -z-10 h-72 w-72 rounded-full bg-lavanda"></div>
+      <div class="absolute -bottom-8 -left-12 -z-10 h-52 w-52 rounded-full bg-rosa"></div>
+      <figure class="arco border-[10px] border-white bg-white shadow-[0_30px_60px_-30px_rgba(101,73,91,.45)]">
+        <img src="/productos/ramo-rosas.jpg" alt="Ramo de 12 rosas eternas rojas con mariposas doradas" class="aspect-[4/5] w-full object-cover" />
+      </figure>
+      <img src="/productos/tulipanes.jpg" alt="Ramo de tulipanes morados de limpiapipas"
+           class="absolute -bottom-6 -left-6 h-28 w-28 rounded-full border-[6px] border-white object-cover shadow-md sm:h-32 sm:w-32" />
+      <img src="/productos/rapunzel.jpg" alt="Flor lámpara amarilla con morado"
+           class="absolute -right-4 bottom-16 h-20 w-20 rounded-full border-[5px] border-white object-cover shadow-md" />
+      <p class="mt-10 pl-28 text-right font-display text-lg italic text-ciruela">Ramo básico, 12 rosas en rojo pasión</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Sobre nosotros ============ -->
+<section id="nosotros" class="scroll-mt-20 bg-rosa-50">
+  <div class="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 md:grid-cols-2">
+    <div>
+      <h2 class="font-display text-4xl leading-tight">Un taller pequeño, una flor a la vez</h2>
+      <p class="mt-5 leading-relaxed">
+        Vera Atelier nació de las ganas de regalar algo que no terminara en la basura a los tres días.
+        Cada rosa se corta, se moldea y se arma a mano; cada tulipán se tuerce en limpiapipas hasta que parece de verdad.
+      </p>
+      <p class="mt-4 leading-relaxed">
+        Hacemos ramos para aniversarios, graduaciones, cumpleaños y para cuando solo quieres decir «me acordé de ti».
+        Los combinamos con peluches, globos, autos de colección o luces LED.
+      </p>
+    </div>
+    <ul class="space-y-6 self-center">
+      <li class="flex gap-4">
+        <span class="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-salvia-700"><app-icono nombre="hoja" /></span>
+        <div><p class="font-medium text-tinta">No se marchitan</p><p class="mt-1 text-sm">Rosas eternas y limpiapipas: sin agua, sin pétalos caídos, para guardar años.</p></div>
+      </li>
+      <li class="flex gap-4">
+        <span class="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-malva"><app-icono nombre="corazon" /></span>
+        <div><p class="font-medium text-tinta">Hechas a tu medida</p><p class="mt-1 text-sm">Eliges el color y escribes la dedicatoria que irá en la tarjeta.</p></div>
+      </li>
+      <li class="flex gap-4">
+        <span class="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-ciruela"><app-icono nombre="regalo" /></span>
+        <div><p class="font-medium text-tinta">Listas para regalar</p><p class="mt-1 text-sm">Empaque de papel coreano, moño y tarjeta incluidos en cada arreglo.</p></div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ Catálogo ============ -->
+<section id="catalogo" class="scroll-mt-20">
+  <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h2 class="font-display text-4xl">Catálogo</h2>
+        <p class="mt-2 max-w-md">Precios por pieza con IVA incluido. Abre cada arreglo para ver qué lleva y elegir su color.</p>
+      </div>
+      <div class="relative w-full md:w-72">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-body-subtle"><app-icono nombre="buscar" [tam]="18" /></span>
+        <input type="search" class="campo pl-10" placeholder="Buscar por nombre o color" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" aria-label="Buscar en el catálogo" />
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-2" role="tablist">
+      <button type="button" (click)="categoria.set('')" class="rounded-full border px-4 py-1.5 text-sm"
+              [class]="!categoria() ? 'border-malva bg-malva text-white' : 'border-default-strong bg-white text-tinta hover:bg-rosa-50'">Todos</button>
+      @for (c of categorias(); track c) {
+        <button type="button" (click)="categoria.set(c)" class="rounded-full border px-4 py-1.5 text-sm"
+                [class]="categoria() === c ? 'border-malva bg-malva text-white' : 'border-default-strong bg-white text-tinta hover:bg-rosa-50'">{{ c }}</button>
+      }
+    </div>
+
+    @if (cargando()) {
+      <div class="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4">
+        @for (i of [1,2,3,4]; track i) {
+          <div class="animate-pulse"><div class="aspect-[4/5] rounded-lg bg-rosa-50"></div><div class="mt-3 h-4 w-3/4 rounded bg-rosa-50"></div><div class="mt-2 h-3 w-1/3 rounded bg-rosa-50"></div></div>
+        }
+      </div>
+    } @else if (error()) {
+      <div class="mt-10 flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-800" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="btn-secundario btn-sm" (click)="cargar()">Intentar de nuevo</button>
+      </div>
+    } @else {
+      <div class="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4">
+        @for (p of visibles(); track p.id_producto) { <app-tarjeta-producto [producto]="p" /> }
+      </div>
+      @if (!visibles().length) {
+        <p class="mt-10 rounded-lg bg-rosa-50 p-6 text-center">No encontramos arreglos con «{{ busqueda() }}». Prueba con otro color o <button type="button" class="font-medium text-malva underline" (click)="busqueda.set(''); categoria.set('')">ve todo el catálogo</button>.</p>
+      }
+    }
+  </div>
+</section>
+
+<!-- ============ Cómo pedir (es una secuencia real, por eso va numerada) ============ -->
+<section id="como-pedir" class="scroll-mt-20 bg-lavanda/60">
+  <div class="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 md:grid-cols-[1fr_1.1fr]">
+    <div>
+      <h2 class="font-display text-4xl">Cómo hacer un pedido</h2>
+      <ol class="mt-8 space-y-7">
+        <li class="flex gap-4"><span class="font-display text-3xl leading-none text-malva">1</span><div><p class="font-medium text-tinta">Crea tu cuenta y elige tus arreglos</p><p class="mt-1 text-sm">Agrégalos al carrito con el color que quieras.</p></div></li>
+        <li class="flex gap-4"><span class="font-display text-3xl leading-none text-malva">2</span><div><p class="font-medium text-tinta">Escribe la dedicatoria y la fecha</p><p class="mt-1 text-sm">Dinos para cuándo lo necesitas y si lo recoges o te lo llevamos.</p></div></li>
+        <li class="flex gap-4"><span class="font-display text-3xl leading-none text-malva">3</span><div><p class="font-medium text-tinta">Lo armamos en el taller</p><p class="mt-1 text-sm">Desde «Mi cuenta» ves en qué etapa va tu arreglo.</p></div></li>
+        <li class="flex gap-4"><span class="font-display text-3xl leading-none text-malva">4</span><div><p class="font-medium text-tinta">Lo recibes y pagas</p><p class="mt-1 text-sm">En efectivo, tarjeta o transferencia. Si necesitas factura, la pides en Soporte.</p></div></li>
+      </ol>
+    </div>
+
+    <div class="rounded-lg bg-white p-6 sm:p-8">
+      <p class="font-display text-2xl">Mira cómo florece tu pedido</p>
+      <p class="mt-1 text-sm">Cada etapa terminada abre un pétalo. Toca una etapa para verlo.</p>
+      <div class="mt-6 flex flex-col items-center gap-8 sm:flex-row sm:items-start">
+        <app-flor-progreso [etapa]="etapaDemo()" [tam]="150" />
+        <ol class="w-full space-y-1.5">
+          @for (e of etapas; track e; let i = $index) {
+            <li>
+              <button type="button" (click)="etapaDemo.set(i + 1)" class="flex w-full items-center gap-3 rounded-base px-3 py-2 text-left text-sm hover:bg-rosa-50"
+                      [class.bg-rosa-50]="etapaDemo() === i + 1">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs"
+                      [class]="i < etapaDemo() ? 'bg-fucsia text-white' : 'border border-default-strong text-body-subtle'">
+                  @if (i < etapaDemo()) { <app-icono nombre="check" [tam]="14" [grosor]="2.2" /> } @else { {{ i + 1 }} }
+                </span>
+                <span [class.text-tinta]="i < etapaDemo()" [class.font-medium]="i < etapaDemo()">{{ e }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Políticas (Accordion de Flowbite) ============ -->
+<section id="politicas" class="scroll-mt-20">
+  <div class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+    <h2 class="font-display text-4xl">Antes de pedir</h2>
+    <p class="mt-2">Lo que más nos preguntan sobre tiempos, entregas y pagos.</p>
+    <div class="mt-8 overflow-hidden rounded-lg border border-default bg-white">
+      @for (p of politicas; track p.titulo; let i = $index) {
+        <h3>
+          <button type="button" (click)="politicaAbierta.set(politicaAbierta() === i ? -1 : i)" [attr.aria-expanded]="politicaAbierta() === i"
+                  class="flex w-full items-center justify-between gap-3 border-default-subtle px-5 py-4 text-left font-sans text-base font-medium text-tinta hover:bg-rosa-50" [class.border-t]="i > 0">
+            {{ p.titulo }}
+            <span class="text-malva transition-transform" [class.rotate-45]="politicaAbierta() === i"><app-icono nombre="mas" [tam]="18" /></span>
+          </button>
+        </h3>
+        @if (politicaAbierta() === i) { <div class="px-5 pb-5 text-sm leading-relaxed">{{ p.texto }}</div> }
+      }
+    </div>
+    <a routerLink="/politicas" class="mt-4 inline-block text-sm font-medium text-malva underline-offset-4 hover:underline">Leer todas las políticas y el aviso de privacidad</a>
+  </div>
+</section>
+
+<!-- ============ Contacto / información del negocio ============ -->
+<section id="contacto" class="-mb-24 scroll-mt-20 bg-rosa-50">
+  <div class="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 md:grid-cols-[1fr_1.2fr]">
+    <div>
+      <h2 class="font-display text-4xl">Hablemos de tu regalo</h2>
+      <p class="mt-3 max-w-sm">¿Quieres otro color, una cantidad grande o una idea que no ves en el catálogo? Escríbenos.</p>
+      <ul class="mt-8 space-y-5 text-sm">
+        <li class="flex gap-3"><app-icono nombre="ubicacion" class="text-malva" /><span>{{ negocio.direccion }}</span></li>
+        <li class="flex gap-3"><app-icono nombre="telefono" class="text-malva" /><a [href]="negocio.whatsappLink" target="_blank" rel="noopener" class="hover:text-malva">WhatsApp {{ negocio.whatsapp }}</a></li>
+        <li class="flex gap-3"><app-icono nombre="correo" class="text-malva" /><a [href]="'mailto:' + negocio.correo" class="hover:text-malva">{{ negocio.correo }}</a></li>
+        <li class="flex gap-3"><app-icono nombre="instagram" class="text-malva" /><a [href]="negocio.instagramLink" target="_blank" rel="noopener" class="hover:text-malva">{{ negocio.instagram }}</a></li>
+        <li class="flex gap-3"><app-icono nombre="reloj" class="text-malva" />
+          <div>@for (h of negocio.horario; track h.dias) { <p>{{ h.dias }}: {{ h.horas }}</p> }</div></li>
+      </ul>
+    </div>
+
+    <form class="rounded-lg bg-white p-6 sm:p-8" (ngSubmit)="enviarContacto()" #f="ngForm">
+      @if (enviado()) {
+        <div class="mb-5 flex gap-3 rounded-base bg-salvia-50 p-4 text-sm text-salvia-700" role="status"><app-icono nombre="check" /> {{ enviado() }}</div>
+      }
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div><label class="etiqueta" for="c-nombre">Tu nombre</label><input id="c-nombre" name="nombre" class="campo" required [(ngModel)]="contacto.nombre" /></div>
+        <div><label class="etiqueta" for="c-correo">Correo</label><input id="c-correo" name="correo" type="email" class="campo" required email [(ngModel)]="contacto.correo" /></div>
+      </div>
+      <div class="mt-5"><label class="etiqueta" for="c-asunto">¿Sobre qué es?</label>
+        <select id="c-asunto" name="asunto" class="campo" [(ngModel)]="contacto.asunto">
+          <option>Personalización</option><option>Pedido</option><option>Entrega</option><option>Facturación</option><option>Otro</option>
+        </select>
+      </div>
+      <div class="mt-5"><label class="etiqueta" for="c-mensaje">Mensaje</label>
+        <textarea id="c-mensaje" name="mensaje" rows="4" class="campo" required [(ngModel)]="contacto.mensaje" placeholder="Me gustaría un ramo de 24 rosas lila para el 14 de febrero…"></textarea>
+      </div>
+      <button type="submit" class="btn-primario mt-6 w-full sm:w-auto" [disabled]="f.invalid || enviando()">{{ enviando() ? 'Enviando…' : 'Enviar mensaje' }}</button>
+    </form>
+  </div>
+</section>

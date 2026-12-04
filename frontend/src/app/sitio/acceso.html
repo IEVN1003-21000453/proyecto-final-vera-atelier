@@ -1,0 +1,76 @@
+<div class="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
+  <div class="flex flex-col px-5 py-8 sm:px-12">
+    <a routerLink="/" class="flex items-center gap-2.5 self-start">
+      <img src="/img/logo-marca.png" alt="" class="h-11" />
+      <span class="font-display text-2xl italic text-tinta">Vera Atelier</span>
+    </a>
+
+    <div class="mx-auto my-auto w-full max-w-md py-10">
+      @if (modo() === 'login') {
+        <h1 class="font-display text-4xl">Hola de nuevo</h1>
+        <p class="mt-2">Entra para ver tus pedidos o seguir con tu carrito.</p>
+
+        <form class="mt-8 space-y-5" (ngSubmit)="entrar()" #f="ngForm">
+          <div>
+            <label class="etiqueta" for="correo">Correo</label>
+            <input id="correo" name="correo" type="email" autocomplete="username" class="campo" required [(ngModel)]="login.correo" />
+          </div>
+          <div>
+            <label class="etiqueta" for="clave">Contraseña</label>
+            <div class="relative">
+              <input id="clave" name="password" [type]="verClave() ? 'text' : 'password'" autocomplete="current-password" class="campo pr-11" required [(ngModel)]="login.password" />
+              <button type="button" class="absolute inset-y-0 right-0 px-3 text-body-subtle hover:text-tinta" (click)="verClave.set(!verClave())" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'"><app-icono nombre="ojo" [tam]="18" /></button>
+            </div>
+          </div>
+          @if (error()) { <p class="rounded-base bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error() }}</p> }
+          <button type="submit" class="btn-primario w-full py-3" [disabled]="f.invalid || enviando()">{{ enviando() ? 'Entrando…' : 'Iniciar sesión' }}</button>
+        </form>
+        <p class="mt-6 text-sm">¿Primera vez? <a routerLink="/registro" queryParamsHandling="preserve" class="font-medium text-malva hover:underline">Crea tu cuenta</a></p>
+
+        <details class="mt-10 rounded-base border border-dashed border-default-strong p-4 text-sm">
+          <summary class="cursor-pointer font-medium text-tinta">Cuentas de prueba (contraseña Vera2026!)</summary>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            @for (c of cuentasDemo; track c.correo) {
+              <button type="button" class="rounded-base border border-default bg-white px-3 py-2 text-left hover:border-malva hover:bg-rosa-50" (click)="usarDemo(c.correo)">
+                <span class="block font-medium text-tinta">{{ c.perfil }}</span><span class="block truncate text-xs text-body-subtle">{{ c.correo }}</span>
+              </button>
+            }
+          </div>
+        </details>
+      } @else {
+        <h1 class="font-display text-4xl">Crea tu cuenta</h1>
+        <p class="mt-2">Con tu cuenta guardas tu carrito, pides en minutos y sigues tu pedido mientras lo armamos.</p>
+
+        <form class="mt-8 space-y-5" (ngSubmit)="crearCuenta()" #f="ngForm">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div><label class="etiqueta" for="nombre">Nombre</label><input id="nombre" name="nombre" class="campo" required autocomplete="given-name" [(ngModel)]="registro.nombre" /></div>
+            <div><label class="etiqueta" for="apellidos">Apellidos</label><input id="apellidos" name="apellidos" class="campo" required autocomplete="family-name" [(ngModel)]="registro.apellidos" /></div>
+          </div>
+          <div><label class="etiqueta" for="r-correo">Correo</label><input id="r-correo" name="correo" type="email" email class="campo" required autocomplete="email" [(ngModel)]="registro.correo" /></div>
+          <div><label class="etiqueta" for="telefono">Teléfono <span class="font-normal text-body-subtle">(para avisarte de tu entrega)</span></label><input id="telefono" name="telefono" type="tel" class="campo" autocomplete="tel" [(ngModel)]="registro.telefono" /></div>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div><label class="etiqueta" for="r-clave">Contraseña</label><input id="r-clave" name="password" type="password" class="campo" required minlength="8" autocomplete="new-password" [(ngModel)]="registro.password" /></div>
+            <div><label class="etiqueta" for="r-clave2">Repite la contraseña</label><input id="r-clave2" name="confirmar" type="password" class="campo" required autocomplete="new-password" [(ngModel)]="registro.confirmar" /></div>
+          </div>
+          <p class="-mt-2 text-xs text-body-subtle">Mínimo 8 caracteres, con letras y números.</p>
+          <label class="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="acepta" class="mt-0.5 h-4 w-4 rounded-xs border-default-strong text-malva focus:ring-malva" required [(ngModel)]="registro.acepta_terminos" />
+            <span>Acepto los <a routerLink="/politicas" target="_blank" class="font-medium text-malva hover:underline">términos de uso y el aviso de privacidad</a>.</span>
+          </label>
+          @if (error()) { <p class="rounded-base bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error() }}</p> }
+          <button type="submit" class="btn-primario w-full py-3" [disabled]="f.invalid || enviando()">{{ enviando() ? 'Creando tu cuenta…' : 'Crear cuenta' }}</button>
+        </form>
+        <p class="mt-6 text-sm">¿Ya tienes cuenta? <a routerLink="/login" queryParamsHandling="preserve" class="font-medium text-malva hover:underline">Inicia sesión</a></p>
+      }
+    </div>
+  </div>
+
+  <div class="relative hidden overflow-hidden bg-rosa lg:block">
+    <img [src]="modo() === 'login' ? '/productos/ramo-rosas.jpg' : '/productos/canasta.jpg'" alt="" class="absolute inset-0 h-full w-full object-cover" />
+    <div class="absolute inset-0 bg-linear-to-t from-tinta/80 via-tinta/20 to-transparent"></div>
+    <blockquote class="absolute inset-x-0 bottom-0 p-12 text-white">
+      <p class="max-w-md font-display text-3xl italic leading-snug">«{{ modo() === 'login' ? 'Las flores que no se marchitan guardan el recuerdo intacto.' : 'Un regalo hecho a mano dice lo que a veces no sabemos decir.' }}»</p>
+      <p class="mt-4 text-sm text-white/80">Vera Atelier, León, Gto.</p>
+    </blockquote>
+  </div>
+</div>

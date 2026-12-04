@@ -1,0 +1,102 @@
+<app-encabezado titulo="Usuarios y permisos" descripcion="Da de alta al personal del taller y decide qué módulos ve cada perfil.">
+  @if (vista() === 'internos') { <button type="button" class="btn-primario" (click)="nuevo()"><app-icono nombre="mas" [tam]="18" /> Nuevo usuario</button> }
+  @if (vista() === 'permisos' && cambiados().size) { <button type="button" class="btn-primario" (click)="guardarPermisos()"><app-icono nombre="check" [tam]="18" /> Guardar permisos</button> }
+</app-encabezado>
+
+<div class="mb-5 border-b border-default">
+  <ul class="-mb-px flex gap-1 text-sm">
+    @for (t of [{ k: 'internos', t: 'Personal' }, { k: 'clientes', t: 'Clientes' }, { k: 'permisos', t: 'Permisos por perfil' }]; track t.k) {
+      <li><button type="button" (click)="cambiarVista($any(t.k))" class="border-b-2 px-4 py-2.5"
+                  [class]="vista() === t.k ? 'border-malva font-medium text-malva' : 'border-transparent hover:text-tinta'">{{ t.t }}</button></li>
+    }
+  </ul>
+</div>
+
+@if (vista() !== 'permisos') {
+  <div class="panel overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default p-4">
+      <div class="relative w-full sm:w-72">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-body-subtle"><app-icono nombre="buscar" [tam]="16" /></span>
+        <input type="search" class="campo py-2 pl-9" placeholder="Buscar por nombre o correo" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" aria-label="Buscar" />
+      </div>
+      @if (vista() === 'internos') {
+        <div class="flex flex-wrap gap-2 text-xs">
+          @for (p of ['Administrador', 'Almacenista', 'Produccion', 'Ventas', 'Atencion']; track p) {
+            <span class="badge bg-neutral-secondary-medium text-ciruela">{{ nombrePerfil[p] }}: {{ conteo()[p] || 0 }}</span>
+          }
+        </div>
+      }
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>{{ vista() === 'clientes' ? 'Pedidos' : 'Perfil' }}</th><th>Alta</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
+        <tbody>
+          @for (u of filtrados(); track u.id_usuario) {
+            <tr [class.opacity-60]="!u.estado">
+              <td class="font-medium text-tinta">{{ u.nombre }} {{ u.apellidos }}</td>
+              <td>{{ u.correo }}</td>
+              <td>{{ u.telefono || '—' }}</td>
+              <td>{{ vista() === 'clientes' ? u.pedidos : nombrePerfil[u.tipo_usuario] }}</td>
+              <td class="whitespace-nowrap">{{ u.fecha_registro | fecha }}</td>
+              <td><app-estado [valor]="u.estado ? 'Activo' : 'Inactivo'" /></td>
+              <td class="whitespace-nowrap text-right">
+                <button type="button" class="btn-secundario btn-sm" (click)="editar(u)"><app-icono nombre="lapiz" [tam]="14" /> Editar</button>
+                @if (u.id_usuario !== auth.usuario()?.id_usuario) {
+                  <button type="button" class="btn-sm ml-1 rounded-base px-2 text-xs font-medium hover:underline" [class]="u.estado ? 'text-red-700' : 'text-salvia-700'" (click)="alternarEstado(u)">{{ u.estado ? 'Dar de baja' : 'Reactivar' }}</button>
+                }
+              </td>
+            </tr>
+          } @empty { <tr><td colspan="7" class="py-8 text-center text-body-subtle">No hay usuarios que coincidan.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </div>
+} @else {
+  <div class="panel overflow-x-auto">
+    <table class="tabla">
+      <thead><tr><th>Módulo</th><th class="text-center">Administrador</th>@for (p of perfiles; track p) { <th class="text-center">{{ nombrePerfil[p] }}</th> }</tr></thead>
+      <tbody>
+        @for (m of modulos(); track m.clave) {
+          <tr>
+            <td class="font-medium text-tinta">{{ m.nombre }}</td>
+            <td class="text-center"><input type="checkbox" checked disabled class="h-4 w-4 rounded-xs border-default-strong text-malva opacity-60" aria-label="Administrador" /></td>
+            @for (p of perfiles; track p) {
+              <td class="text-center">
+                <input type="checkbox" class="h-4 w-4 cursor-pointer rounded-xs border-default-strong text-malva focus:ring-malva disabled:opacity-40"
+                       [checked]="tiene(p, m.clave)" [disabled]="m.clave === 'usuarios'" (change)="alternarPermiso(p, m.clave)"
+                       [attr.aria-label]="nombrePerfil[p] + ': ' + m.nombre" />
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="border-t border-default p-4 text-xs text-body-subtle">El Administrador siempre tiene todos los módulos. «Usuarios y permisos» es exclusivo del Administrador.</p>
+  </div>
+}
+
+<app-modal [(abierto)]="modal" [titulo]="form.id_usuario ? 'Editar usuario' : 'Nuevo usuario'">
+  <form (ngSubmit)="guardar()" #f="ngForm" class="space-y-4">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="etiqueta" for="u-nombre">Nombre</label><input id="u-nombre" name="nombre" class="campo" required [(ngModel)]="form.nombre" /></div>
+      <div><label class="etiqueta" for="u-ap">Apellidos</label><input id="u-ap" name="apellidos" class="campo" required [(ngModel)]="form.apellidos" /></div>
+    </div>
+    <div><label class="etiqueta" for="u-correo">Correo</label><input id="u-correo" name="correo" type="email" email class="campo" required [(ngModel)]="form.correo" /></div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="etiqueta" for="u-tel">Teléfono</label><input id="u-tel" name="telefono" class="campo" [(ngModel)]="form.telefono" /></div>
+      @if (form.tipo_usuario !== 'Cliente') {
+        <div><label class="etiqueta" for="u-perfil">Perfil</label>
+          <select id="u-perfil" name="perfil" class="campo" [(ngModel)]="form.tipo_usuario">
+            @for (p of ['Administrador', 'Almacenista', 'Produccion', 'Ventas', 'Atencion']; track p) { <option [value]="p">{{ nombrePerfil[p] }}</option> }
+          </select></div>
+      }
+    </div>
+    <div><label class="etiqueta" for="u-clave">{{ form.id_usuario ? 'Nueva contraseña (déjala vacía para no cambiarla)' : 'Contraseña' }}</label>
+      <input id="u-clave" name="password" type="password" class="campo" [required]="!form.id_usuario" minlength="8" autocomplete="new-password" [(ngModel)]="form.password" />
+      <p class="mt-1 text-xs text-body-subtle">Mínimo 8 caracteres, con letras y números.</p></div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" class="btn-secundario" (click)="modal.set(false)">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="f.invalid || guardando()">{{ form.id_usuario ? 'Guardar cambios' : 'Crear usuario' }}</button>
+    </div>
+  </form>
+</app-modal>

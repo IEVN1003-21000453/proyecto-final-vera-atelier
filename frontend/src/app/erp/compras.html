@@ -1,0 +1,162 @@
+<app-encabezado titulo="Control de compras" descripcion="Órdenes de compra a proveedores. Al recibir una orden, el material entra solo al inventario de materia prima.">
+  @if (puedeRegistrar()) { <button type="button" class="btn-primario" (click)="abrirNueva()"><app-icono nombre="mas" [tam]="18" /> Nueva orden de compra</button> }
+</app-encabezado>
+
+<div class="mb-5 border-b border-default">
+  <ul class="-mb-px flex gap-1 text-sm">
+    @for (t of [{ k: 'resumen', t: 'Resumen de compras' }, { k: 'ordenes', t: 'Órdenes' }, { k: 'proveedores', t: 'Proveedores' }]; track t.k) {
+      <li><button type="button" (click)="vista.set($any(t.k))" class="border-b-2 px-4 py-2.5" [class]="vista() === t.k ? 'border-malva font-medium text-malva' : 'border-transparent hover:text-tinta'">{{ t.t }}</button></li>
+    }
+  </ul>
+</div>
+
+@switch (vista()) {
+  @case ('resumen') {
+    @if (resumen(); as r) {
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <app-kpi etiqueta="Total comprado" [valor]="fmt(r.total_comprado)" [nota]="r.recibidas + ' órdenes recibidas'" />
+        <app-kpi etiqueta="Por recibir" [valor]="fmt(r.por_recibir)" nota="Órdenes enviadas al proveedor" />
+        <app-kpi etiqueta="Órdenes registradas" [valor]="r.ordenes" />
+        <app-kpi etiqueta="Materiales en alerta" [valor]="alerta().length" [tono]="alerta().length ? 'alerta' : 'bien'" [nota]="alerta().length ? 'Necesitan compra' : 'Todo surtido'" />
+      </div>
+      <div class="mt-4 grid gap-4 xl:grid-cols-2">
+        <section class="panel p-5"><h2 class="text-xl">Compras por mes</h2><app-grafica [opciones]="graficaMes()" /></section>
+        <section class="panel p-5"><h2 class="text-xl">Compras por proveedor</h2><app-grafica [opciones]="graficaProveedor()" /></section>
+      </div>
+      <div class="mt-4 grid gap-4 xl:grid-cols-2">
+        <section class="panel p-5"><h2 class="text-xl">Gasto por categoría de material</h2>
+          <ul class="mt-3 space-y-2.5">
+            @for (c of r.por_categoria; track c.categoria) {
+              <li class="text-sm"><div class="flex justify-between"><span>{{ c.categoria }}</span><span class="font-medium text-tinta">{{ c.total | pesos }}</span></div>
+                <div class="mt-1 h-1.5 rounded-full bg-neutral-tertiary"><div class="h-1.5 rounded-full bg-malva" [style.width.%]="(c.total / r.total_comprado) * 100"></div></div></li>
+            }
+          </ul></section>
+        <section class="panel p-5"><h2 class="text-xl">Materiales por comprar</h2>
+          <ul class="mt-3 divide-y divide-default-subtle">
+            @for (m of alerta(); track m.id_material) {
+              <li class="flex items-center justify-between gap-3 py-2 text-sm"><div><p class="font-medium text-tinta">{{ m.nombre_material }}</p><p class="text-xs text-body-subtle">{{ m.proveedor || 'Sin proveedor' }}</p></div>
+                <span class="badge bg-red-50 text-red-700">{{ +m.existencias }} / {{ +m.stock_minimo }} {{ m.unidad }}</span>
+                @if (puedeRegistrar()) { <button type="button" class="btn-suave btn-sm" (click)="abrirNueva(m.id_material)">Comprar</button> }</li>
+            } @empty { <li class="py-4 text-sm text-salvia-700">Nada urgente: todo está arriba del mínimo.</li> }
+          </ul></section>
+      </div>
+    }
+  }
+
+  @case ('ordenes') {
+    <div class="panel overflow-hidden">
+      <form class="flex flex-wrap items-end gap-3 border-b border-default p-4" (ngSubmit)="cargar()">
+        <div><label class="etiqueta text-xs" for="oe">Estado</label><select id="oe" name="oe" class="campo py-2" [(ngModel)]="filtro.estado"><option value="">Todos</option><option>Enviada</option><option>Recibida</option><option>Cancelada</option></select></div>
+        <div><label class="etiqueta text-xs" for="op">Proveedor</label><select id="op" name="op" class="campo py-2" [(ngModel)]="filtro.id_proveedor"><option value="">Todos</option>@for (p of proveedores(); track p.id_proveedor) { <option [value]="p.id_proveedor">{{ p.nombre_empresa }}</option> }</select></div>
+        <div><label class="etiqueta text-xs" for="od">Desde</label><input id="od" name="od" type="date" class="campo py-2" [(ngModel)]="filtro.desde" /></div>
+        <button type="submit" class="btn-secundario"><app-icono nombre="filtro" [tam]="16" /> Filtrar</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="tabla">
+          <thead><tr><th>Folio</th><th>Proveedor</th><th>Emitida</th><th>Entrega estimada</th><th>Renglones</th><th class="text-right">Total</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            @for (o of ordenes(); track o.id_orden) {
+              <tr>
+                <td class="whitespace-nowrap font-medium text-tinta">{{ o.folio }}</td><td>{{ o.proveedor }}</td><td>{{ o.fecha_emision | fecha }}</td>
+                <td>{{ o.estado === 'Recibida' ? ('Recibida ' + (o.fecha_recepcion | fecha)) : (o.fecha_entrega_estimada | fecha) }}</td>
+                <td>{{ o.renglones }}</td><td class="text-right font-medium text-tinta">{{ o.total | pesos }}</td><td><app-estado [valor]="o.estado" /></td>
+                <td class="whitespace-nowrap text-right"><button type="button" class="btn-secundario btn-sm" (click)="abrir(o)">Ver</button>
+                  @if (o.estado === 'Enviada' && puedeRegistrar()) { <button type="button" class="btn-primario btn-sm ml-1" (click)="recibir(o)" [disabled]="ocupado()">Recibir</button> }</td>
+              </tr>
+            } @empty { <tr><td colspan="8" class="py-10 text-center text-body-subtle">No hay órdenes de compra.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @case ('proveedores') {
+    @if (puedeRegistrar()) { <div class="mb-3 flex justify-end"><button type="button" class="btn-secundario" (click)="editarProveedor()"><app-icono nombre="mas" [tam]="16" /> Nuevo proveedor</button></div> }
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (p of proveedores(); track p.id_proveedor) {
+        <article class="panel flex flex-col p-5" [class.opacity-60]="!p.estado">
+          <div class="flex items-start justify-between gap-2"><h3 class="font-sans text-base font-medium text-tinta">{{ p.nombre_empresa }}</h3><app-estado [valor]="p.estado ? 'Activo' : 'Inactivo'" /></div>
+          <p class="text-sm text-body-subtle">{{ p.categoria_insumos }}</p>
+          <dl class="mt-3 space-y-1 text-sm">
+            <div class="flex gap-2"><app-icono nombre="persona" [tam]="16" class="text-malva" />{{ p.contacto || '—' }}</div>
+            <div class="flex gap-2"><app-icono nombre="telefono" [tam]="16" class="text-malva" />{{ p.telefono || '—' }}</div>
+            <div class="flex gap-2"><app-icono nombre="correo" [tam]="16" class="text-malva" /><span class="truncate">{{ p.correo || '—' }}</span></div>
+          </dl>
+          <p class="mt-3 text-xs text-body-subtle">{{ p.condiciones_pago }}. {{ p.materiales }} materiales, {{ p.ordenes }} órdenes, {{ p.comprado | pesos }} comprado.</p>
+          @if (puedeRegistrar()) {
+            <div class="mt-auto flex gap-2 pt-4"><button type="button" class="btn-secundario btn-sm" (click)="editarProveedor(p)"><app-icono nombre="lapiz" [tam]="14" /> Editar</button>
+              <button type="button" class="text-xs font-medium hover:underline" [class]="p.estado ? 'text-red-700' : 'text-salvia-700'" (click)="alternarProveedor(p)">{{ p.estado ? 'Dar de baja' : 'Reactivar' }}</button></div>
+          }
+        </article>
+      }
+    </div>
+  }
+}
+
+<!-- Detalle de orden -->
+<app-modal [abierto]="!!detalle()" (abiertoChange)="!$event && detalle.set(null)" [titulo]="'Orden ' + detalle()?.folio" ancho="sm:max-w-2xl">
+  @if (detalle(); as o) {
+    <div class="grid gap-3 text-sm sm:grid-cols-2">
+      <div class="rounded-base bg-neutral-secondary-medium p-3"><p class="text-xs text-body-subtle">Proveedor</p><p class="font-medium text-tinta">{{ o.proveedor }}</p><p>{{ o.contacto }}, {{ o.telefono }}</p><p class="text-xs">{{ o.condiciones_pago }}</p></div>
+      <div class="rounded-base bg-neutral-secondary-medium p-3"><p class="text-xs text-body-subtle">Estado</p><app-estado [valor]="o.estado" />
+        <p class="mt-1">Emitida {{ o.fecha_emision | fecha }} por {{ o.registro || '—' }}</p>
+        <p>{{ o.fecha_recepcion ? 'Recibida ' + (o.fecha_recepcion | fecha: true) : 'Entrega estimada ' + (o.fecha_entrega_estimada | fecha) }}</p></div>
+    </div>
+    <table class="tabla mt-4 border border-default">
+      <thead><tr><th>Material</th><th class="text-right">Cantidad</th><th class="text-right">Precio</th><th class="text-right">Subtotal</th></tr></thead>
+      <tbody>@for (d of o.detalles; track d.id_detalle) { <tr><td>{{ d.nombre_material }}</td><td class="text-right">{{ +d.cantidad }} {{ d.unidad }}</td><td class="text-right">{{ d.precio_unitario | pesos }}</td><td class="text-right">{{ d.subtotal | pesos }}</td></tr> }</tbody>
+    </table>
+    <p class="mt-2 text-right font-display text-xl text-tinta">Total {{ o.total | pesos }}</p>
+    @if (o.observaciones) { <p class="mt-2 text-sm text-body-subtle">{{ o.observaciones }}</p> }
+    @if (o.estado === 'Enviada' && puedeRegistrar()) {
+      <div class="mt-5 flex justify-end gap-2 border-t border-default pt-4">
+        <button type="button" class="btn-peligro" (click)="cancelar(o)" [disabled]="ocupado()">Cancelar orden</button>
+        <button type="button" class="btn-primario" (click)="recibir(o)" [disabled]="ocupado()">Recibir mercancía</button>
+      </div>
+    }
+  }
+</app-modal>
+
+<!-- Nueva orden -->
+<app-modal [(abierto)]="nueva" titulo="Nueva orden de compra" ancho="sm:max-w-3xl">
+  <form (ngSubmit)="guardarOrden()" #fo="ngForm">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="etiqueta" for="np">Proveedor</label><select id="np" name="np" class="campo" required [(ngModel)]="orden.id_proveedor"><option value="" disabled>Elige un proveedor</option>@for (p of proveedores(); track p.id_proveedor) { @if (p.estado) { <option [value]="p.id_proveedor">{{ p.nombre_empresa }}</option> } }</select></div>
+      <div><label class="etiqueta" for="nf">Entrega estimada</label><input id="nf" name="nf" type="date" class="campo" [(ngModel)]="orden.fecha_entrega_estimada" /></div>
+    </div>
+    <p class="etiqueta mt-5">Materiales</p>
+    <div class="space-y-2">
+      @for (r of orden.detalles; track $index; let i = $index) {
+        <div class="grid grid-cols-[1fr_6rem_7rem_auto] items-center gap-2">
+          <select [name]="'m' + i" class="campo py-2" required [(ngModel)]="r.id_material" (ngModelChange)="elegirMaterial(r)" aria-label="Material"><option value="" disabled>Material</option>@for (m of materias(); track m.id_material) { <option [value]="m.id_material">{{ m.nombre_material }}@if (m.en_alerta) { (en alerta)}</option> }</select>
+          <input [name]="'c' + i" type="number" min="0.01" step="0.01" class="campo py-2" required [(ngModel)]="r.cantidad" (ngModelChange)="recalcular()" [attr.aria-label]="'Cantidad en ' + unidad(r.id_material)" [placeholder]="unidad(r.id_material)" />
+          <input [name]="'p' + i" type="number" min="0" step="0.01" class="campo py-2" required [(ngModel)]="r.precio_unitario" (ngModelChange)="recalcular()" aria-label="Precio unitario" />
+          <button type="button" class="rounded-base p-2 text-body-subtle hover:bg-red-50 hover:text-red-700" (click)="quitarRenglon(i)" [disabled]="orden.detalles.length === 1" aria-label="Quitar"><app-icono nombre="basura" [tam]="18" /></button>
+        </div>
+      }
+    </div>
+    <button type="button" class="mt-2 text-sm font-medium text-malva hover:underline" (click)="agregarRenglon()">+ Agregar material</button>
+    <div class="mt-4"><label class="etiqueta" for="no">Observaciones</label><input id="no" name="no" class="campo" [(ngModel)]="orden.observaciones" /></div>
+    <div class="mt-5 flex items-center justify-between border-t border-default pt-4">
+      <p class="font-display text-2xl text-tinta">{{ totalOrden() | pesos }}</p>
+      <div class="flex gap-2"><button type="button" class="btn-secundario" (click)="nueva.set(false)">Cancelar</button><button type="submit" class="btn-primario" [disabled]="fo.invalid || ocupado()">Registrar orden</button></div>
+    </div>
+  </form>
+</app-modal>
+
+<!-- Proveedor -->
+<app-modal [(abierto)]="proveedorModal" [titulo]="prov.id_proveedor ? 'Editar proveedor' : 'Nuevo proveedor'">
+  <form (ngSubmit)="guardarProveedor()" #fp="ngForm" class="space-y-4">
+    <div><label class="etiqueta" for="pe">Empresa</label><input id="pe" name="pe" class="campo" required [(ngModel)]="prov.nombre_empresa" /></div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="etiqueta" for="pc">Contacto</label><input id="pc" name="pc" class="campo" [(ngModel)]="prov.contacto" /></div>
+      <div><label class="etiqueta" for="pt">Teléfono</label><input id="pt" name="pt" class="campo" [(ngModel)]="prov.telefono" /></div>
+      <div><label class="etiqueta" for="pm">Correo</label><input id="pm" name="pm" type="email" class="campo" [(ngModel)]="prov.correo" /></div>
+      <div><label class="etiqueta" for="pcp">Condiciones de pago</label><input id="pcp" name="pcp" class="campo" [(ngModel)]="prov.condiciones_pago" /></div>
+    </div>
+    <div><label class="etiqueta" for="pci">Qué nos surte</label><input id="pci" name="pci" class="campo" [(ngModel)]="prov.categoria_insumos" placeholder="Flores eternas, listones…" /></div>
+    <div><label class="etiqueta" for="pd">Dirección</label><input id="pd" name="pd" class="campo" [(ngModel)]="prov.direccion" /></div>
+    <div><label class="etiqueta" for="pn">Notas</label><textarea id="pn" name="pn" rows="2" class="campo" [(ngModel)]="prov.notas"></textarea></div>
+    <div class="flex justify-end gap-2"><button type="button" class="btn-secundario" (click)="proveedorModal.set(false)">Cancelar</button><button type="submit" class="btn-primario" [disabled]="fp.invalid || ocupado()">Guardar</button></div>
+  </form>
+</app-modal>

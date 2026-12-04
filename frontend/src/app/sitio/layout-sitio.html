@@ -1,0 +1,97 @@
+<header class="sticky top-0 z-40 border-b border-default/70 bg-crema/90 backdrop-blur">
+  <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <a routerLink="/" fragment="inicio" class="flex items-center gap-2.5">
+      <img src="/img/logo-marca.png" alt="" class="h-10 w-auto" />
+      <span class="font-display text-[1.35rem] italic leading-none text-tinta">Vera Atelier</span>
+    </a>
+
+    <ul class="hidden items-center gap-1 text-sm lg:flex">
+      @for (e of enlaces; track e.ancla) {
+        <li><a routerLink="/" [fragment]="e.ancla" class="rounded-base px-3 py-2 text-body hover:bg-rosa-50 hover:text-malva">{{ e.texto }}</a></li>
+      }
+    </ul>
+
+    <div class="flex items-center gap-1.5">
+      <div class="hidden md:block"><app-instalar-app /></div>
+      <a routerLink="/carrito" class="relative rounded-base p-2.5 text-tinta hover:bg-rosa-50" aria-label="Carrito">
+        <app-icono nombre="bolsa" [tam]="22" />
+        @if (carrito.piezas() > 0) {
+          <span class="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-malva px-1 text-[11px] font-medium text-white">{{ carrito.piezas() }}</span>
+        }
+      </a>
+
+      @if (auth.usuario(); as u) {
+        <div class="relative" (click)="$event.stopPropagation()">
+          <button type="button" (click)="menuCuenta.set(!menuCuenta())" class="flex items-center gap-2 rounded-base py-1.5 pl-1.5 pr-3 text-sm text-tinta hover:bg-rosa-50" [attr.aria-expanded]="menuCuenta()">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-rosa font-medium text-malva-700">{{ u.nombre.charAt(0) }}</span>
+            <span class="hidden sm:inline">{{ u.nombre }}</span>
+          </button>
+          @if (menuCuenta()) {
+            <div class="aparecer absolute right-0 mt-2 w-56 rounded-base border border-default bg-white py-2 text-sm shadow-lg">
+              <div class="border-b border-default-subtle px-4 pb-2">
+                <p class="font-medium text-tinta">{{ u.nombre }} {{ u.apellidos }}</p>
+                <p class="truncate text-xs text-body-subtle">{{ u.correo }}</p>
+              </div>
+              @if (auth.esCliente()) {
+                <a routerLink="/mi-cuenta" class="block px-4 py-2 hover:bg-rosa-50" (click)="menuCuenta.set(false)">Mi perfil</a>
+                <a routerLink="/mi-cuenta" [queryParams]="{ tab: 'pedidos' }" class="block px-4 py-2 hover:bg-rosa-50" (click)="menuCuenta.set(false)">Mis pedidos</a>
+                <a routerLink="/mi-cuenta" [queryParams]="{ tab: 'soporte' }" class="block px-4 py-2 hover:bg-rosa-50" (click)="menuCuenta.set(false)">Soporte</a>
+              } @else {
+                <a [routerLink]="auth.inicioPersonal()" class="block px-4 py-2 hover:bg-rosa-50">Ir al ERP</a>
+              }
+              <button type="button" (click)="auth.cerrarSesion()" class="block w-full px-4 py-2 text-left text-red-700 hover:bg-red-50">Cerrar sesión</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <a routerLink="/login" class="btn-secundario btn-sm hidden sm:inline-flex">Iniciar sesión</a>
+        <a routerLink="/registro" class="btn-primario btn-sm hidden sm:inline-flex">Crear cuenta</a>
+      }
+
+      <button type="button" (click)="menuMovil.set(!menuMovil())" class="rounded-base p-2.5 text-tinta hover:bg-rosa-50 lg:hidden" aria-label="Abrir menú" [attr.aria-expanded]="menuMovil()">
+        <app-icono [nombre]="menuMovil() ? 'cerrar' : 'menu'" [tam]="22" />
+      </button>
+    </div>
+  </nav>
+
+  @if (menuMovil()) {
+    <div class="border-t border-default bg-crema px-4 pb-4 lg:hidden">
+      <ul class="flex flex-col py-2 text-sm">
+        @for (e of enlaces; track e.ancla) {
+          <li><a routerLink="/" [fragment]="e.ancla" (click)="menuMovil.set(false)" class="block rounded-base px-3 py-2.5 hover:bg-rosa-50">{{ e.texto }}</a></li>
+        }
+      </ul>
+      <app-instalar-app variante="menu" />
+      @if (!auth.usuario()) {
+        <div class="grid grid-cols-2 gap-2">
+          <a routerLink="/login" class="btn-secundario">Iniciar sesión</a>
+          <a routerLink="/registro" class="btn-primario">Crear cuenta</a>
+        </div>
+      }
+    </div>
+  }
+</header>
+
+<main><router-outlet /></main>
+
+<footer class="mt-24 bg-tinta text-[#E9DCE2]">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <p class="font-display text-3xl italic text-white">Vera Atelier</p>
+      <p class="mt-2 max-w-xs text-sm text-[#CDB8C3]">{{ negocio.lema }}. Arreglos de rosas eternas y flores de limpiapipas hechos a mano en {{ negocio.ciudad }}.</p>
+    </div>
+    <div class="text-sm">
+      <p class="mb-3 font-medium text-white">Visítanos</p>
+      <p class="text-[#CDB8C3]">{{ negocio.direccion }}</p>
+      @for (h of negocio.horario; track h.dias) { <p class="mt-1 text-[#CDB8C3]">{{ h.dias }}: {{ h.horas }}</p> }
+    </div>
+    <div class="text-sm">
+      <p class="mb-3 font-medium text-white">Escríbenos</p>
+      <a [href]="negocio.whatsappLink" target="_blank" rel="noopener" class="block text-[#CDB8C3] hover:text-white">WhatsApp {{ negocio.whatsapp }}</a>
+      <a [href]="'mailto:' + negocio.correo" class="mt-1 block text-[#CDB8C3] hover:text-white">{{ negocio.correo }}</a>
+      <a [href]="negocio.instagramLink" target="_blank" rel="noopener" class="mt-1 block text-[#CDB8C3] hover:text-white">Instagram {{ negocio.instagram }}</a>
+      <a routerLink="/politicas" class="mt-4 block text-[#CDB8C3] underline-offset-4 hover:text-white hover:underline">Políticas y aviso de privacidad</a>
+    </div>
+  </div>
+  <div class="border-t border-white/10 py-5 text-center text-xs text-[#A8919E]">© {{ anio }} Vera Atelier. Hecho a mano, pétalo por pétalo.</div>
+</footer>

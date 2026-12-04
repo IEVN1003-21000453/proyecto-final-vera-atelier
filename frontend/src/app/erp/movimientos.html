@@ -1,0 +1,58 @@
+<app-encabezado titulo="Entradas y salidas" descripcion="El Kardex de materia prima: cada cambio de existencias con su motivo, quién lo hizo y cómo quedó el saldo." />
+
+<div class="grid gap-5 xl:grid-cols-[22rem_1fr]">
+  @if (puedeRegistrar()) {
+    <form class="panel h-fit p-5" (ngSubmit)="registrar()" #f="ngForm">
+      <h2 class="text-xl">Registrar movimiento</h2>
+      <p class="mt-1 text-xs text-body-subtle">Las compras recibidas y los traspasos a producción se registran solos.</p>
+      <div class="mt-4"><label class="etiqueta" for="mat">Material</label>
+        <select id="mat" name="mat" class="campo" required [(ngModel)]="form.id_material" (ngModelChange)="elegirMaterial($event)">
+          <option value="" disabled>Elige un material</option>
+          @for (m of materias(); track m.id_material) { <option [value]="m.id_material">{{ m.nombre_material }}</option> }
+        </select>
+        @if (material(); as m) { <p class="mt-1 text-xs text-body-subtle">Hay {{ +m.existencias }} {{ m.unidad }} (mínimo {{ +m.stock_minimo }}).</p> }
+      </div>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        @for (t of ['Entrada', 'Salida']; track t) {
+          <button type="button" (click)="cambiarTipo(t)" class="rounded-base border p-2.5 text-sm" [class]="form.tipo === t ? 'border-malva bg-rosa-50 font-medium text-malva-700' : 'border-default-medium hover:bg-rosa-50'">{{ t }}</button>
+        }
+      </div>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div><label class="etiqueta" for="mot">Motivo</label><select id="mot" name="mot" class="campo" [(ngModel)]="form.motivo">@for (m of motivos()[form.tipo]; track m) { <option>{{ m }}</option> }</select></div>
+        <div><label class="etiqueta" for="cant">Cantidad</label><input id="cant" name="cant" type="number" min="0.01" step="0.01" class="campo" required [(ngModel)]="form.cantidad" /></div>
+      </div>
+      <div class="mt-4"><label class="etiqueta" for="obs">Observaciones @if (form.motivo === 'Merma' || form.motivo === 'Ajuste') { <span class="font-normal text-body-subtle">(obligatorio)</span> }</label>
+        <input id="obs" name="obs" class="campo" [required]="form.motivo === 'Merma' || form.motivo === 'Ajuste'" [(ngModel)]="form.observaciones" placeholder="Conteo físico, pieza dañada…" /></div>
+      <button type="submit" class="btn-primario mt-5 w-full" [disabled]="f.invalid || ocupado()">Registrar {{ form.tipo.toLowerCase() }}</button>
+    </form>
+  }
+
+  <div class="panel overflow-hidden" [class.xl:col-span-2]="!puedeRegistrar()">
+    <form class="flex flex-wrap items-end gap-3 border-b border-default p-4" (ngSubmit)="cargar()">
+      <div class="w-full sm:w-52"><label class="etiqueta text-xs" for="fm">Material</label><select id="fm" name="fm" class="campo py-2" [(ngModel)]="filtro.id_material"><option value="">Todos</option>@for (m of materias(); track m.id_material) { <option [value]="m.id_material">{{ m.nombre_material }}</option> }</select></div>
+      <div><label class="etiqueta text-xs" for="ft">Tipo</label><select id="ft" name="ft" class="campo py-2" [(ngModel)]="filtro.tipo"><option value="">Todos</option><option>Entrada</option><option>Salida</option></select></div>
+      <div><label class="etiqueta text-xs" for="fmo">Motivo</label><select id="fmo" name="fmo" class="campo py-2" [(ngModel)]="filtro.motivo"><option value="">Todos</option>@for (m of ['Inventario inicial','Compra','Traspaso a producción','Devolución','Merma','Ajuste']; track m) { <option>{{ m }}</option> }</select></div>
+      <div><label class="etiqueta text-xs" for="fd">Desde</label><input id="fd" name="fd" type="date" class="campo py-2" [(ngModel)]="filtro.desde" /></div>
+      <button type="submit" class="btn-secundario"><app-icono nombre="filtro" [tam]="16" /> Filtrar</button>
+    </form>
+    <div class="max-h-[65vh] overflow-auto">
+      <table class="tabla">
+        <thead class="sticky top-0"><tr><th>Fecha</th><th>Material</th><th>Tipo</th><th>Motivo</th><th class="text-right">Cantidad</th><th class="text-right">Saldo</th><th>Referencia</th><th>Usuario</th></tr></thead>
+        <tbody>
+          @for (m of movimientos(); track m.id_movimiento) {
+            <tr>
+              <td class="whitespace-nowrap">{{ m.fecha | fecha: true }}</td>
+              <td class="font-medium text-tinta">{{ m.nombre_material }}</td>
+              <td><app-estado [valor]="m.tipo" /></td>
+              <td>{{ m.motivo }}</td>
+              <td class="whitespace-nowrap text-right font-medium" [class]="m.tipo === 'Entrada' ? 'text-salvia-700' : 'text-malva'">{{ m.tipo === 'Entrada' ? '+' : '−' }}{{ +m.cantidad }} {{ m.unidad }}</td>
+              <td class="text-right">{{ +m.existencia_resultante }}</td>
+              <td class="max-w-56 text-xs">{{ m.folio_compra || m.numero_pedido || '' }} <span class="text-body-subtle">{{ m.observaciones }}</span></td>
+              <td class="text-xs">{{ m.usuario || 'Sistema' }}</td>
+            </tr>
+          } @empty { <tr><td colspan="8" class="py-10 text-center text-body-subtle">No hay movimientos con estos filtros.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

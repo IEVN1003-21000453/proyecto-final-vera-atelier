@@ -1,0 +1,102 @@
+/* Vera Atelier · Tailwind CSS 4 + Flowbite 4 con la identidad de marca */
+@import "tailwindcss";
+@import "flowbite/src/themes/default";
+@plugin "flowbite/plugin";
+@source "../node_modules/flowbite";
+
+@theme {
+  /* Paleta de marca */
+  --color-crema: #FFFDF9;        /* fondo */
+  --color-rosa: #FADADD;         /* rosa pastel */
+  --color-rosa-50: #FFF4F6;
+  --color-lavanda: #E6E6FA;
+  --color-fucsia: #F49AC2;
+  --color-salvia: #B2C9AB;
+  --color-salvia-50: #EEF4EC;
+  --color-salvia-700: #4F6B48;   /* texto sobre salvia */
+  --color-malva: #8F5472;        /* acción principal */
+  --color-malva-700: #74405C;
+  --color-ciruela: #65495B;
+  --color-tinta: #3F2A37;        /* títulos */
+  --color-magenta: #EC1684;
+
+  /* Tipografía */
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+
+  /* Flowbite: tokens de marca (botones, enlaces, focos, badges) */
+  --color-brand-softer: #FFF4F6;
+  --color-brand-soft: #FADADD;
+  --color-brand-medium: #F6C6D6;
+  --color-brand: #8F5472;
+  --color-brand-strong: #74405C;
+  --color-brand-subtle: #F49AC2;
+  --color-brand-light: #A86A8A;
+  --color-fg-brand-subtle: #F49AC2;
+  --color-fg-brand: #8F5472;
+  --color-fg-brand-strong: #65495B;
+  --color-heading: #3F2A37;
+  --color-body: #5E4C57;
+  --color-body-subtle: #8A7883;
+  --color-neutral-primary-soft: #FFFFFF;
+  --color-neutral-secondary-soft: #FFF9F7;
+  --color-neutral-secondary-medium: #FBF1F2;
+  --color-neutral-tertiary: #F7ECEE;
+  --color-neutral-tertiary-medium: #F2E3E7;
+  --color-default: #F1E4E8;
+  --color-default-subtle: #F6ECEF;
+  --color-default-medium: #EAD9DF;
+  --color-default-strong: #DCC6CE;
+  --color-fg-success: #4F6B48;
+  --color-success-soft: #EEF4EC;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-crema text-body font-sans antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); color: var(--color-tinta); }
+  :focus-visible { outline: 2px solid var(--color-malva); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  /* Botones (variantes Flowbite con la paleta de marca) */
+  .btn-primario { @apply inline-flex items-center justify-center gap-2 rounded-base px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 bg-malva text-white hover:bg-malva-700 focus:ring-rosa; }
+  .btn-secundario { @apply inline-flex items-center justify-center gap-2 rounded-base px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 border border-default-strong bg-white text-tinta hover:bg-rosa-50 focus:ring-rosa; }
+  .btn-suave { @apply inline-flex items-center justify-center gap-2 rounded-base px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 bg-rosa text-malva-700 hover:bg-[#f7c9cf] focus:ring-rosa; }
+  .btn-peligro { @apply inline-flex items-center justify-center gap-2 rounded-base px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 bg-white border border-red-200 text-red-700 hover:bg-red-50 focus:ring-red-100; }
+  .btn-sm { padding: .375rem .75rem; font-size: .75rem; line-height: 1rem; }
+
+  /* Formularios Flowbite */
+  .etiqueta { @apply mb-1.5 block text-sm font-medium text-tinta; }
+  .campo { @apply block w-full rounded-base border border-default-medium bg-white px-3 py-2.5 text-sm text-tinta placeholder:text-body-subtle focus:border-malva focus:ring-malva; }
+  .campo-error { @apply border-red-400 focus:border-red-500 focus:ring-red-500; }
+
+  /* Paneles y tablas del ERP */
+  .panel { @apply rounded-lg border border-default bg-white; }
+  .tabla { @apply w-full text-left text-sm text-body; }
+  .tabla thead { @apply bg-neutral-secondary-medium text-xs text-ciruela; }
+  .tabla th { @apply px-4 py-3 font-medium; }
+  .tabla td { @apply px-4 py-3 align-middle; }
+  .tabla tbody tr { @apply border-t border-default-subtle hover:bg-rosa-50/60; }
+
+  /* Badges de estatus */
+  .badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium; }
+
+  /* Marco en arco (ventana de atelier) para las fotos protagonistas */
+  .arco { border-radius: 999px 999px 1.25rem 1.25rem; overflow: hidden; }
+}
+
+@keyframes aparecer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.aparecer { animation: aparecer .35s ease-out both; }
+@keyframes petalo { from { transform: scale(.2) rotate(var(--r)); opacity: 0; } to { transform: scale(1) rotate(var(--r)); opacity: 1; } }
+
+/* Al imprimir una factura solo se imprime el comprobante */
+@media print {
+  body * { visibility: hidden; }
+  #factura-impresa, #factura-impresa * { visibility: visible; }
+  #factura-impresa { position: absolute; inset: 0; padding: 2rem; }
+}

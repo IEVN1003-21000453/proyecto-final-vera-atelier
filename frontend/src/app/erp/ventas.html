@@ -1,0 +1,87 @@
+<app-encabezado titulo="Control de ventas" descripcion="Pedidos entregados y cobrados. Entrega aquí los pedidos que producción ya terminó.">
+  <button type="button" class="btn-secundario" (click)="exportar()" [disabled]="!ventas().length"><app-icono nombre="descarga" [tam]="18" /> Exportar a Excel (CSV)</button>
+</app-encabezado>
+
+@if (listos().length) {
+  <section class="panel mb-5 border-salvia p-5">
+    <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-salvia-700"></span><h2 class="text-xl">Listos para entregar ({{ listos().length }})</h2></div>
+    <ul class="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      @for (p of listos(); track p.id_pedido) {
+        <li class="flex items-center justify-between gap-3 rounded-base border border-default p-3 text-sm">
+          <div class="min-w-0"><p class="font-medium text-tinta">{{ p.numero_pedido }}, {{ p.cliente }}</p><p class="truncate text-xs text-body-subtle">{{ p.productos }}</p>
+            <p class="text-xs text-body-subtle">{{ p.metodo_entrega }}, {{ p.fecha_entrega | fecha }}</p></div>
+          <div class="flex shrink-0 flex-col items-end gap-1">
+            <span class="font-medium text-tinta">{{ p.total | pesos }}</span>
+            @if (puedeEntregar()) { <button type="button" class="btn-primario btn-sm" (click)="abrirEntrega(p)">Entregar</button> }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<form class="panel mb-5 flex flex-wrap items-end gap-3 p-4" (ngSubmit)="cargar()">
+  <div><label class="etiqueta text-xs" for="v-desde">Desde</label><input id="v-desde" name="desde" type="date" class="campo py-2" [(ngModel)]="filtro.desde" /></div>
+  <div><label class="etiqueta text-xs" for="v-hasta">Hasta</label><input id="v-hasta" name="hasta" type="date" class="campo py-2" [(ngModel)]="filtro.hasta" /></div>
+  <div><label class="etiqueta text-xs" for="v-metodo">Forma de pago</label>
+    <select id="v-metodo" name="metodo" class="campo py-2" [(ngModel)]="filtro.metodo_pago"><option value="">Todas</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div>
+  <button type="submit" class="btn-secundario"><app-icono nombre="filtro" [tam]="16" /> Aplicar</button>
+  <button type="button" class="btn-sm text-sm text-malva hover:underline" (click)="filtro.desde = ''; filtro.hasta = ''; filtro.metodo_pago = ''; cargar()">Ver todo el historial</button>
+</form>
+
+@if (resumen(); as r) {
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+    <app-kpi etiqueta="Total vendido" [valor]="fmt(r.total)" [nota]="r.ventas + ' ventas en el periodo'" />
+    <app-kpi etiqueta="Ticket promedio" [valor]="fmt(r.ticket_promedio)" />
+    @for (m of ['Efectivo', 'Tarjeta', 'Transferencia']; track m) {
+      <app-kpi [etiqueta]="m" [valor]="fmt(metodo(m)?.total || 0)" [nota]="(metodo(m)?.ventas || 0) + ' ventas'" />
+    }
+  </div>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-2">
+    <section class="panel p-5"><h2 class="text-xl">Ventas por día</h2>
+      @if (r.por_dia.length) { <app-grafica [opciones]="graficaDias()" /> } @else { <p class="py-10 text-center text-sm text-body-subtle">Sin ventas en el periodo.</p> }</section>
+    <section class="panel p-5"><h2 class="text-xl">Importe por producto</h2>
+      @if (r.por_producto.length) { <app-grafica [opciones]="graficaProductos()" /> } @else { <p class="py-10 text-center text-sm text-body-subtle">Sin ventas en el periodo.</p> }</section>
+  </div>
+}
+
+<div class="panel mt-4 overflow-x-auto">
+  <table class="tabla">
+    <thead><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Piezas</th><th>Pago</th><th>Vendedor</th><th class="text-right">Total</th><th>Factura</th><th></th></tr></thead>
+    <tbody>
+      @for (v of ventas(); track v.id_venta) {
+        <tr>
+          <td class="whitespace-nowrap">{{ v.fecha_venta | fecha: true }}</td>
+          <td class="whitespace-nowrap font-medium text-tinta">{{ v.numero_pedido }}</td>
+          <td>{{ v.cliente }}</td>
+          <td>{{ v.piezas }}</td>
+          <td><app-estado [valor]="v.estado_pago" [texto]="v.metodo_pago" /></td>
+          <td>{{ v.vendedor || '—' }}</td>
+          <td class="whitespace-nowrap text-right font-medium text-tinta">{{ v.total_venta | pesos }}</td>
+          <td>{{ v.folio_factura || '—' }}</td>
+          <td class="text-right"><button type="button" class="btn-secundario btn-sm" (click)="verPedido(v.id_pedido)">Ver</button></td>
+        </tr>
+      } @empty { <tr><td colspan="9" class="py-10 text-center text-body-subtle">No hay ventas en este periodo.</td></tr> }
+    </tbody>
+  </table>
+</div>
+
+<app-modal [(abierto)]="verDetalle" titulo="Detalle de la venta" ancho="sm:max-w-2xl">
+  @if (detalle(); as p) { <app-detalle-pedido [pedido]="p" /> }
+</app-modal>
+
+<app-modal [abierto]="!!entregar()" (abiertoChange)="!$event && entregar.set(null)" titulo="Entregar pedido">
+  @if (entregar(); as p) {
+    <p class="text-sm">Entregar <b>{{ p.numero_pedido }}</b> a {{ p.cliente }} por <b>{{ p.total | pesos }}</b>. Se descuenta del producto terminado y se registra la venta.</p>
+    <p class="etiqueta mt-5">Forma de pago</p>
+    <div class="grid grid-cols-3 gap-2">
+      @for (m of ['Efectivo', 'Tarjeta', 'Transferencia']; track m) {
+        <label class="cursor-pointer rounded-base border p-3 text-center text-sm" [class]="metodoPago === m ? 'border-malva bg-rosa-50 font-medium text-malva-700' : 'border-default-medium hover:bg-rosa-50'">
+          <input type="radio" name="pago" class="sr-only" [value]="m" [(ngModel)]="metodoPago" />{{ m }}</label>
+      }
+    </div>
+    <div class="mt-5 flex justify-end gap-2"><button type="button" class="btn-secundario" (click)="entregar.set(null)">Cancelar</button>
+      <button type="button" class="btn-primario" (click)="confirmarEntrega()" [disabled]="ocupado()">Confirmar entrega</button></div>
+  }
+</app-modal>

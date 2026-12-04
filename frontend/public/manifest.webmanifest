@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Vera Atelier",
+  "short_name": "Vera Atelier",
+  "description": "Flores eternas hechas a mano en León, Guanajuato: catálogo, pedidos y el sistema del taller.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#8F5472",
+  "background_color": "#FFFDF9",
+  "categories": ["shopping", "lifestyle", "business"],
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icono-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Catálogo", "url": "/#catalogo", "icons": [{ "src": "img/icono-96.png", "sizes": "96x96" }] },
+    { "name": "Mis pedidos", "url": "/mi-cuenta?tab=pedidos", "icons": [{ "src": "img/icono-96.png", "sizes": "96x96" }] },
+    { "name": "Sistema del taller", "short_name": "ERP", "url": "/erp", "icons": [{ "src": "img/icono-96.png", "sizes": "96x96" }] }
+  ],
+  "screenshots": [
+    { "src": "img/capturas/inicio-ancho.webp", "sizes": "1366x768", "type": "image/webp", "form_factor": "wide", "label": "Catálogo de flores eternas" },
+    { "src": "img/capturas/erp-ancho.webp", "sizes": "1366x768", "type": "image/webp", "form_factor": "wide", "label": "Tablero de producción del taller" },
+    { "src": "img/capturas/inicio-movil.webp", "sizes": "390x844", "type": "image/webp", "form_factor": "narrow", "label": "Vera Atelier en el celular" },
+    { "src": "img/capturas/pedido-movil.webp", "sizes": "390x844", "type": "image/webp", "form_factor": "narrow", "label": "Sigue tu pedido etapa por etapa" }
+  ]
+}

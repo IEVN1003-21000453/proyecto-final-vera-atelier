@@ -1,0 +1,110 @@
+<app-encabezado titulo="Facturación" descripcion="Emite el comprobante de las ventas entregadas. Los precios ya incluyen IVA (16 %).">
+</app-encabezado>
+
+<div class="mb-5 border-b border-default">
+  <ul class="-mb-px flex gap-1 text-sm">
+    <li><button type="button" (click)="vista.set('pendientes')" class="border-b-2 px-4 py-2.5" [class]="vista() === 'pendientes' ? 'border-malva font-medium text-malva' : 'border-transparent hover:text-tinta'">Ventas sin factura ({{ pendientes().length }})</button></li>
+    <li><button type="button" (click)="vista.set('emitidas')" class="border-b-2 px-4 py-2.5" [class]="vista() === 'emitidas' ? 'border-malva font-medium text-malva' : 'border-transparent hover:text-tinta'">Facturas emitidas ({{ facturas().length }})</button></li>
+  </ul>
+</div>
+
+@if (vista() === 'pendientes') {
+  <div class="panel overflow-x-auto">
+    <table class="tabla">
+      <thead><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Pago</th><th class="text-right">Total</th><th></th></tr></thead>
+      <tbody>
+        @for (v of pendientes(); track v.id_venta) {
+          <tr>
+            <td class="whitespace-nowrap">{{ v.fecha_venta | fecha }}</td><td class="whitespace-nowrap font-medium text-tinta">{{ v.numero_pedido }}</td><td>{{ v.cliente }}</td>
+            <td>{{ v.metodo_pago }}</td><td class="text-right font-medium text-tinta">{{ v.total_venta | pesos }}</td>
+            <td class="text-right"><button type="button" class="btn-primario btn-sm" (click)="abrirEmision(v)"><app-icono nombre="facturacion" [tam]="14" /> Facturar</button></td>
+          </tr>
+        } @empty { <tr><td colspan="6" class="py-10 text-center text-body-subtle">Todas las ventas tienen factura o no la pidieron.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="panel overflow-hidden">
+    <form class="flex gap-2 border-b border-default p-4" (ngSubmit)="cargar()">
+      <input name="q" class="campo w-full py-2 sm:w-72" placeholder="Folio, RFC o razón social" [(ngModel)]="q" aria-label="Buscar factura" />
+      <button type="submit" class="btn-secundario"><app-icono nombre="buscar" [tam]="16" /> Buscar</button>
+    </form>
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead><tr><th>Folio</th><th>Emitida</th><th>Pedido</th><th>RFC</th><th>Razón social</th><th class="text-right">Subtotal</th><th class="text-right">IVA</th><th class="text-right">Total</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          @for (f of facturas(); track f.id_factura) {
+            <tr [class.opacity-60]="f.estado_factura === 'Cancelada'">
+              <td class="whitespace-nowrap font-medium text-tinta">{{ f.folio }}</td><td class="whitespace-nowrap">{{ f.fecha_emision | fecha }}</td><td class="whitespace-nowrap">{{ f.numero_pedido }}</td>
+              <td class="font-mono text-xs">{{ f.rfc }}</td><td>{{ f.razon_social }}</td>
+              <td class="text-right">{{ f.subtotal | pesos }}</td><td class="text-right">{{ f.impuestos | pesos }}</td><td class="text-right font-medium text-tinta">{{ f.total | pesos }}</td>
+              <td><app-estado [valor]="f.estado_factura" /></td>
+              <td class="text-right"><button type="button" class="btn-secundario btn-sm" (click)="abrir(f)">Ver</button></td>
+            </tr>
+          } @empty { <tr><td colspan="10" class="py-10 text-center text-body-subtle">No hay facturas.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<app-modal [abierto]="!!emitir()" (abiertoChange)="!$event && emitir.set(null)" titulo="Emitir factura">
+  @if (emitir(); as v) {
+    <p class="mb-4 rounded-base bg-neutral-secondary-medium p-3 text-sm">{{ v.numero_pedido }}, {{ v.cliente }}: <b>{{ v.total_venta | pesos }}</b> (IVA incluido)</p>
+    <form (ngSubmit)="confirmarEmision()" #f="ngForm" class="space-y-4">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div><label class="etiqueta" for="rfc">RFC</label><input id="rfc" name="rfc" class="campo uppercase" required minlength="12" maxlength="13" [(ngModel)]="datos.rfc" placeholder="XAXX010101000" /></div>
+        <div><label class="etiqueta" for="cp">Código postal fiscal</label><input id="cp" name="cp" class="campo" required pattern="[0-9]{5}" maxlength="5" [(ngModel)]="datos.codigo_postal" /></div>
+      </div>
+      <div><label class="etiqueta" for="rs">Razón social o nombre</label><input id="rs" name="rs" class="campo" required [(ngModel)]="datos.razon_social" /></div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div><label class="etiqueta" for="uso">Uso de CFDI</label>
+          <select id="uso" name="uso" class="campo" [(ngModel)]="datos.uso_cfdi">@for (u of usos() | keyvalue; track u.key) { <option [value]="u.key">{{ u.key }}, {{ u.value }}</option> }</select></div>
+        <div><label class="etiqueta" for="mail">Enviar a <span class="font-normal text-body-subtle">(opcional)</span></label><input id="mail" name="mail" type="email" class="campo" [(ngModel)]="datos.correo_envio" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" class="btn-secundario" (click)="emitir.set(null)">Cancelar</button>
+        <button type="submit" class="btn-primario" [disabled]="f.invalid || ocupado()">Emitir factura</button></div>
+    </form>
+  }
+</app-modal>
+
+<app-modal [abierto]="!!ver()" (abiertoChange)="!$event && ver.set(null)" titulo="Factura" ancho="sm:max-w-2xl">
+  @if (ver(); as f) {
+    <div id="factura-impresa" class="text-sm">
+      <div class="flex items-start justify-between border-b border-default pb-4">
+        <div class="flex items-center gap-3"><img src="/img/logo-marca.png" alt="" class="h-12" />
+          <div><p class="font-display text-xl italic text-tinta">Vera Atelier</p><p class="text-xs text-body-subtle">León, Guanajuato</p></div></div>
+        <div class="text-right"><p class="font-display text-2xl text-tinta">{{ f.folio }}</p><p class="text-xs text-body-subtle">{{ f.fecha_emision | fecha: true }}</p><app-estado [valor]="f.estado_factura" /></div>
+      </div>
+      <dl class="mt-4 grid grid-cols-2 gap-3">
+        <div><dt class="text-xs text-body-subtle">Receptor</dt><dd class="font-medium text-tinta">{{ f.razon_social }}</dd><dd class="font-mono text-xs">{{ f.rfc }}</dd></div>
+        <div><dt class="text-xs text-body-subtle">C.P. y uso de CFDI</dt><dd>{{ f.codigo_postal }}, {{ f.uso_cfdi }} ({{ f.uso_cfdi_descripcion }})</dd></div>
+        <div><dt class="text-xs text-body-subtle">Pedido</dt><dd>{{ f.numero_pedido }}, pagado con {{ f.metodo_pago | lowercase }}</dd></div>
+        <div><dt class="text-xs text-body-subtle">Emitió</dt><dd>{{ f.emitio || '—' }}</dd></div>
+      </dl>
+      <table class="tabla mt-4 border border-default">
+        <thead><tr><th>Concepto</th><th class="text-right">Cant.</th><th class="text-right">P. unitario</th><th class="text-right">Importe</th></tr></thead>
+        <tbody>
+          @for (c of f.conceptos; track $index) { <tr><td>{{ c.nombre_producto }} ({{ c.color }})<p class="text-xs text-body-subtle">{{ c.SKU }}</p></td><td class="text-right">{{ c.cantidad }}</td><td class="text-right">{{ c.precio_unitario | pesos }}</td><td class="text-right">{{ c.subtotal | pesos }}</td></tr> }
+          @if (+f.costo_envio) { <tr><td>Envío local</td><td class="text-right">1</td><td class="text-right">{{ f.costo_envio | pesos }}</td><td class="text-right">{{ f.costo_envio | pesos }}</td></tr> }
+        </tbody>
+      </table>
+      <dl class="ml-auto mt-3 w-60 space-y-1">
+        <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ f.subtotal | pesos }}</dd></div>
+        <div class="flex justify-between"><dt>IVA 16 %</dt><dd>{{ f.impuestos | pesos }}</dd></div>
+        <div class="flex justify-between border-t border-default pt-1 font-medium text-tinta"><dt>Total</dt><dd>{{ f.total | pesos }}</dd></div>
+      </dl>
+      <p class="mt-4 text-xs text-body-subtle">Comprobante interno de Vera Atelier para fines escolares; no es un CFDI timbrado ante el SAT.</p>
+    </div>
+    <div class="mt-5 flex justify-end gap-2 border-t border-default pt-4 print:hidden">
+      @if (f.estado_factura === 'Emitida') { <button type="button" class="btn-peligro" (click)="cancelar.set(f)">Cancelar factura</button> }
+      <button type="button" class="btn-secundario" (click)="imprimir()"><app-icono nombre="imprimir" [tam]="16" /> Imprimir o guardar PDF</button>
+    </div>
+  }
+</app-modal>
+
+<app-modal [abierto]="!!cancelar()" (abiertoChange)="!$event && cancelar.set(null)" titulo="¿Cancelar factura?">
+  <p class="text-sm">La factura {{ cancelar()?.folio }} quedará cancelada. Podrás volver a emitirla para la misma venta con los datos corregidos.</p>
+  <div class="mt-5 flex justify-end gap-2"><button type="button" class="btn-secundario" (click)="cancelar.set(null)">Conservarla</button>
+    <button type="button" class="btn-primario bg-red-700 hover:bg-red-800" (click)="confirmarCancelacion()" [disabled]="ocupado()">Cancelar factura</button></div>
+</app-modal>

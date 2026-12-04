@@ -1,0 +1,101 @@
+<div class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+  <a routerLink="/mi-cuenta" [queryParams]="{ tab: 'pedidos' }" class="inline-flex items-center gap-1 text-sm text-body-subtle hover:text-malva"><app-icono nombre="flecha_izq" [tam]="16" /> Mis pedidos</a>
+
+  @if (error()) {
+    <p class="mt-8 rounded-lg bg-rosa-50 p-8 text-center">{{ error() }}</p>
+  } @else if (pedido(); as p) {
+    @if (nuevo()) {
+      <div class="aparecer mt-6 flex items-start gap-4 rounded-lg bg-salvia-50 p-5" role="status">
+        <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-salvia-700"><app-icono nombre="check" /></span>
+        <div><p class="font-medium text-tinta">¡Gracias! Recibimos tu pedido.</p><p class="text-sm">Te avisaremos cuando esté listo. Puedes volver a esta página cuando quieras para ver cómo va.</p></div>
+      </div>
+    }
+
+    <div class="mt-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="font-display text-4xl">Pedido {{ p.numero_pedido }}</h1>
+        <p class="mt-1 text-body-subtle">Hecho el {{ p.fecha_pedido | fecha: true }}</p>
+      </div>
+      <app-estado [valor]="p.estado_pedido" />
+    </div>
+
+    @if (p.estado_pedido !== 'Cancelado') {
+      <!-- Timeline de Flowbite (horizontal) -->
+      <ol class="mt-8 grid gap-6 sm:grid-cols-4">
+        @for (s of pasos(); track s.titulo; let i = $index) {
+          <li class="relative">
+            <div class="flex items-center">
+              <span class="z-10 inline-flex h-7 w-7 items-center justify-center rounded-full ring-4 ring-crema" [class]="s.hecho ? 'bg-malva text-white' : 'border border-default-strong bg-white text-body-subtle'">
+                @if (s.hecho) { <app-icono nombre="check" [tam]="14" [grosor]="2.4" /> } @else { <span class="text-xs">{{ i + 1 }}</span> }
+              </span>
+              @if (i < 3) { <div class="hidden h-0.5 flex-1 sm:block" [class]="pasos()[i + 1].hecho ? 'bg-malva' : 'bg-default-strong'"></div> }
+            </div>
+            <p class="mt-3 font-medium text-tinta">{{ s.titulo }}</p>
+            <p class="mt-1 text-sm">{{ s.texto }}</p>
+          </li>
+        }
+      </ol>
+    }
+
+    <h2 class="mt-12 font-display text-2xl">Tus arreglos</h2>
+    <ul class="mt-4 space-y-4">
+      @for (d of p.detalles; track d.id_detalle_pedido) {
+        @let listas = etapasListas(d);
+        <li class="grid gap-5 rounded-lg border border-default bg-white p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center">
+          <img [src]="d.imagen | imagen" alt="" class="h-24 w-24 rounded-base object-cover" />
+          <div>
+            <p class="font-display text-lg text-tinta">{{ d.nombre_producto }}</p>
+            <p class="text-sm text-body-subtle">{{ d.color }}, {{ d.cantidad }} pz de {{ d.precio_unitario | pesos }}</p>
+            @if (d.dedicatoria) { <p class="mt-2 border-l-2 border-fucsia pl-3 font-display text-sm italic text-ciruela">«{{ d.dedicatoria }}»</p> }
+            @if (p.estado_pedido !== 'Cancelado' && p.estado_pedido !== 'Entregado') {
+              <p class="mt-2 text-sm text-malva">
+                @if (listas === 5) { Terminado y empacado }
+                @else if (d.estado_produccion === 'En proceso') { En {{ d.departamento_actual | lowercase }}, etapa {{ listas + 1 }} de 5 }
+                @else { En espera de entrar al taller }
+              </p>
+            }
+          </div>
+          @if (p.estado_pedido !== 'Cancelado') {
+            <div class="flex flex-col items-center">
+              <app-flor-progreso [etapa]="p.estado_pedido === 'Entregado' ? 5 : listas" [tam]="64" />
+              <span class="mt-1 text-xs text-body-subtle">{{ p.estado_pedido === 'Entregado' ? 5 : listas }}/5 etapas</span>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <div class="mt-8 grid gap-6 sm:grid-cols-2">
+      <div class="rounded-lg bg-rosa-50 p-5 text-sm">
+        <p class="font-medium text-tinta">Entrega</p>
+        <p class="mt-2">{{ p.metodo_entrega }}, {{ p.fecha_entrega | fecha }}</p>
+        @if (p.direccion_entrega) { <p class="mt-1">{{ p.direccion_entrega }}</p> }
+        @if (p.observaciones) { <p class="mt-2 text-body-subtle">Notas: {{ p.observaciones }}</p> }
+      </div>
+      <dl class="rounded-lg border border-default bg-white p-5 text-sm">
+        <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ p.subtotal | pesos }}</dd></div>
+        <div class="mt-1 flex justify-between"><dt>Envío</dt><dd>{{ p.costo_envio | pesos }}</dd></div>
+        <div class="mt-2 flex justify-between border-t border-default pt-2 font-medium text-tinta"><dt>Total</dt><dd class="font-display text-xl text-malva">{{ p.total | pesos }}</dd></div>
+        @if (p.venta) { <p class="mt-3 text-xs text-body-subtle">Pagado con {{ p.venta.metodo_pago | lowercase }} el {{ p.venta.fecha_venta | fecha }}.</p> }
+        @if (p.factura && p.factura.estado_factura === 'Emitida') { <p class="mt-1 text-xs text-body-subtle">Factura {{ p.factura.folio }} a nombre de {{ p.factura.razon_social }}.</p> }
+      </dl>
+    </div>
+
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a routerLink="/mi-cuenta" [queryParams]="{ tab: 'soporte' }" class="btn-secundario"><app-icono nombre="soporte" [tam]="18" /> ¿Dudas con este pedido?</a>
+      @if (p.estado_pedido === 'Pendiente') {
+        <button type="button" class="btn-peligro" (click)="confirmarCancelar.set(true)">Cancelar pedido</button>
+      }
+    </div>
+
+    <app-modal [(abierto)]="confirmarCancelar" titulo="¿Cancelar este pedido?">
+      <p class="text-sm">El pedido {{ p.numero_pedido }} se cancelará y no se preparará. Si cambias de opinión, podrás pedirlo de nuevo desde Mis pedidos.</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button type="button" class="btn-secundario" (click)="confirmarCancelar.set(false)">Conservar pedido</button>
+        <button type="button" class="btn-primario bg-red-700 hover:bg-red-800" (click)="cancelar()" [disabled]="cancelando()">Cancelar pedido</button>
+      </div>
+    </app-modal>
+  } @else {
+    <p class="mt-8 text-body-subtle">Cargando tu pedido…</p>
+  }
+</div>

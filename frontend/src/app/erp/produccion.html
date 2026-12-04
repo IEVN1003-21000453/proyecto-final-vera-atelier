@@ -1,0 +1,129 @@
+<app-encabezado titulo="Pedidos y producción" descripcion="Cada renglón de un pedido es una orden: surte su materia prima y avánzala por las cinco etapas del taller.">
+  <div class="inline-flex rounded-base border border-default-strong bg-white p-0.5 text-sm">
+    <button type="button" class="rounded-sm px-3 py-1.5" [class]="vista() === 'activas' ? 'bg-rosa font-medium text-malva-700' : 'hover:bg-rosa-50'" (click)="cambiarVista('activas')">En el taller</button>
+    <button type="button" class="rounded-sm px-3 py-1.5" [class]="vista() === 'Terminado' ? 'bg-rosa font-medium text-malva-700' : 'hover:bg-rosa-50'" (click)="cambiarVista('Terminado')">Terminadas</button>
+  </div>
+</app-encabezado>
+
+@if (vista() === 'activas') {
+  <div class="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div class="grid min-w-[1020px] grid-cols-6 gap-2.5">
+      @for (c of columnas(); track c.titulo; let i = $index) {
+        <section class="flex flex-col rounded-lg bg-[#F6EEF0] p-2.5">
+          <header class="flex items-center justify-between px-1.5 pb-2.5 pt-1">
+            <h2 class="font-sans text-sm font-medium text-tinta">@if (i > 0) { <span class="mr-1 text-body-subtle">{{ i }}.</span> }{{ c.titulo }}</h2>
+            <span class="rounded-full bg-white px-2 text-xs text-ciruela">{{ c.items.length }}</span>
+          </header>
+          <div class="flex flex-1 flex-col gap-2.5">
+            @for (o of c.items; track o.id_produccion) {
+              <article class="rounded-base border border-default bg-white p-3 text-sm shadow-[0_1px_0_rgba(101,73,91,.06)]">
+                <button type="button" class="block w-full text-left" (click)="abrir(o)">
+                  <div class="flex items-center justify-between gap-2">
+                    <img [src]="o.imagen | imagen" alt="" class="h-10 w-10 shrink-0 rounded-sm object-cover" />
+                    <span class="rounded-full bg-rosa-50 px-2 py-0.5 text-xs font-medium text-malva-700">{{ o.cantidad }} pz</span>
+                  </div>
+                  <p class="mt-2 font-medium leading-snug text-tinta hover:text-malva">{{ o.nombre_producto }}</p>
+                  <p class="text-xs text-body-subtle">{{ o.color }}</p>
+                </button>
+                <p class="mt-2 text-xs text-body-subtle">{{ o.numero_pedido }}, {{ o.cliente }}</p>
+                <p class="mt-0.5 flex items-center gap-1 text-xs" [class]="urgencia(o) ? 'font-medium text-red-700' : 'text-body-subtle'">
+                  <app-icono nombre="reloj" [tam]="13" /> {{ urgencia(o) || ('Entrega ' + (o.fecha_entrega | fecha)) }}</p>
+                @if (o.dedicatoria) { <p class="mt-1.5 truncate text-xs italic text-ciruela">«{{ o.dedicatoria }}»</p> }
+                @if (puedeOperar()) {
+                  <div class="mt-2.5 flex gap-1.5">
+                    @if (o.estado === 'Pendiente') {
+                      <button type="button" class="btn-suave btn-sm flex-1" (click)="abrir(o)">Surtir material</button>
+                    } @else {
+                      <button type="button" class="btn-primario btn-sm flex-1" (click)="accion(o, 'avanzar')" [disabled]="ocupado()">{{ siguiente(o) }}</button>
+                    }
+                  </div>
+                }
+              </article>
+            } @empty { <p class="rounded-base border border-dashed border-default-strong px-2 py-6 text-center text-xs text-body-subtle">Sin órdenes</p> }
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="panel overflow-x-auto">
+    <table class="tabla">
+      <thead><tr><th>Orden</th><th>Producto</th><th>Pedido</th><th>Inició</th><th>Terminó</th><th>Responsable</th><th>Estatus del pedido</th></tr></thead>
+      <tbody>
+        @for (o of ordenes(); track o.id_produccion) {
+          <tr class="cursor-pointer" (click)="abrir(o)">
+            <td class="font-medium text-tinta">#{{ o.id_produccion }}</td><td>{{ o.cantidad }} × {{ o.nombre_producto }} <span class="text-body-subtle">{{ o.color }}</span></td>
+            <td class="whitespace-nowrap">{{ o.numero_pedido }}<p class="text-xs text-body-subtle">{{ o.cliente }}</p></td><td>{{ o.fecha_inicio | fecha }}</td><td>{{ o.fecha_fin | fecha }}</td>
+            <td>{{ o.responsable || '—' }}</td><td><app-estado [valor]="o.estado_pedido" /></td>
+          </tr>
+        } @empty { <tr><td colspan="7" class="py-10 text-center text-body-subtle">Aún no hay órdenes terminadas.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+}
+
+<app-modal [abierto]="!!detalle()" (abiertoChange)="!$event && detalle.set(null)" [titulo]="'Orden #' + detalle()?.id_produccion" ancho="sm:max-w-3xl">
+  @if (detalle(); as o) {
+    <div class="grid gap-5 sm:grid-cols-[auto_1fr]">
+      <div class="flex flex-col items-center gap-2">
+        <img [src]="o.imagen | imagen" alt="" class="h-32 w-28 rounded-base object-cover" />
+        <app-flor-progreso [etapa]="listas(o)" [tam]="56" />
+        <span class="text-xs text-body-subtle">{{ listas(o) }}/5 etapas</span>
+      </div>
+      <div>
+        <p class="font-display text-2xl text-tinta">{{ o.cantidad }} × {{ o.nombre_producto }}</p>
+        <p class="text-sm text-body-subtle">{{ o.color }}, SKU {{ o.SKU }}. Tiempo estimado: {{ o.tiempo_elaboracion_horas }} h</p>
+        <p class="mt-2 text-sm">Pedido <b>{{ o.numero_pedido }}</b> de {{ o.cliente }}, entrega {{ o.fecha_entrega | fecha }}.</p>
+        @if (o.dedicatoria) { <p class="mt-2 border-l-2 border-fucsia pl-3 text-sm italic text-ciruela">Tarjeta: «{{ o.dedicatoria }}»</p> }
+
+        <ol class="mt-4 flex flex-wrap gap-1.5 text-xs">
+          @for (e of o.etapas; track e; let i = $index) {
+            <li class="badge" [class]="i < listas(o) ? 'bg-fucsia text-white' : (o.estado === 'En proceso' && o.departamento_actual === e) ? 'bg-rosa text-malva-700 ring-1 ring-malva' : 'bg-neutral-secondary-medium text-body-subtle'">{{ i + 1 }}. {{ e }}</li>
+          }
+        </ol>
+      </div>
+    </div>
+
+    <h3 class="mt-6 font-sans text-sm font-medium text-tinta">Materia prima para {{ o.cantidad }} pieza(s)</h3>
+    <div class="mt-2 overflow-x-auto rounded-base border border-default">
+      <table class="tabla">
+        <thead><tr><th>Material</th><th class="text-right">Por pieza</th><th class="text-right">Necesaria</th><th class="text-right">En almacén</th><th></th></tr></thead>
+        <tbody>
+          @for (r of o.requerimientos; track r.id_material) {
+            <tr><td>{{ r.nombre_material }}</td><td class="text-right">{{ +r.por_pieza }} {{ r.unidad }}</td><td class="text-right font-medium text-tinta">{{ +r.necesaria }} {{ r.unidad }}</td>
+              <td class="text-right">{{ +r.existencias }}</td>
+              <td>@if (o.materia_prima_surtida) { <span class="badge bg-salvia-50 text-salvia-700">Surtido</span> } @else if (r.alcanza) { <span class="badge bg-salvia-50 text-salvia-700">Alcanza</span> } @else { <span class="badge bg-red-50 text-red-700">Falta</span> }</td></tr>
+          } @empty { <tr><td colspan="5" class="py-4 text-center text-body-subtle">Este producto no tiene receta. Regístrala en Registro de artículos.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+
+    @if (o.instrucciones) {
+      <details class="mt-4 rounded-base bg-neutral-secondary-medium p-3 text-sm"><summary class="cursor-pointer font-medium text-tinta">Cómo se arma</summary><p class="mt-2 whitespace-pre-line">{{ o.instrucciones }}</p></details>
+    }
+
+    <label class="etiqueta mt-4" for="notas">Notas de producción</label>
+    <textarea id="notas" #notas rows="2" class="campo" [value]="o.observaciones || ''" [disabled]="!puedeOperar()"></textarea>
+    @if (puedeOperar()) { <button type="button" class="mt-1 text-xs font-medium text-malva hover:underline" (click)="guardarNotas(o, notas.value)">Guardar notas</button> }
+
+    @if (o.movimientos.length) {
+      <p class="mt-4 text-xs text-body-subtle">Traspasos registrados: @for (m of o.movimientos; track $index) { {{ m.motivo }} de {{ +m.cantidad }} {{ m.unidad }} de {{ m.nombre_material }}@if (!$last) {; } }</p>
+    }
+
+    @if (puedeOperar()) {
+      <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-default pt-4">
+        @if (o.estado === 'Pendiente') {
+          @if (o.pt_disponible >= o.cantidad) {
+            <button type="button" class="btn-secundario" (click)="accion(o, 'desde-inventario')" [disabled]="ocupado()">Tomar {{ o.cantidad }} pz de producto terminado ({{ o.pt_disponible }} libres)</button>
+          }
+          <button type="button" class="btn-primario" (click)="accion(o, 'surtir')" [disabled]="ocupado() || !o.puede_surtir">Surtir materia prima y empezar</button>
+        } @else if (o.estado === 'En proceso') {
+          <button type="button" class="btn-primario" (click)="accion(o, 'avanzar')" [disabled]="ocupado()">{{ siguiente(o) }}</button>
+        }
+      </div>
+      @if (o.estado === 'Pendiente' && !o.puede_surtir && o.requerimientos.length) {
+        <p class="mt-2 text-right text-xs text-red-700">Falta material: pide al almacén que registre una compra.</p>
+      }
+    }
+  }
+</app-modal>
